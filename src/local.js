@@ -4,14 +4,14 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
   const key = 'guanxing.site.v1';
   const staticLabel = $('sky').getAttribute('aria-label');
   let site = clock.cities[0], ms = 0, live = true, timer, active = false, target;
-  let requestId = 0, editedTime = false, remembered = false;
+  let requestId = 0, editedTime = false, remembered = null;
   let suggested = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (clock.validSite(saved)) {
       site = clock.cities.find(c => c.lat === saved.lat && c.lon === saved.lon && c.offset === saved.offset) ||
         { lat: saved.lat, lon: saved.lon, offset: saved.offset, name: '自定义地点' };
-      remembered = true;
+      remembered = site;
     }
   } catch { /* Storage is optional. */ }
 
@@ -149,10 +149,14 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
   function settings(focus) {
     invalidateRequest();
     editedTime = false;
-    $('remember-site').checked = remembered;
+    // A journal replay is temporary. Editing its time must not move the saved site.
+    $('remember-site').checked = isRemembered();
     fillSite(site);
     $('location').showModal();
     $(focus).focus();
+  }
+  function isRemembered() {
+    return !!remembered && ['lat', 'lon', 'offset'].every(key => remembered[key] === site[key]);
   }
   $('set-site').onclick = () => settings('city');
   $('set-clock').onclick = () => settings('day');
@@ -199,18 +203,35 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
       $('geo-status').textContent = '请检查经纬度、日期和时间。';
       return;
     }
-    site = next;
     if (editedTime) { ms = chosen; live = false }
     try {
-      if ($('remember-site').checked) localStorage.setItem(key, JSON.stringify(site));
-      else if (remembered) localStorage.removeItem(key);
-      remembered = $('remember-site').checked;
+      if ($('remember-site').checked) {
+        localStorage.setItem(key, JSON.stringify(next));
+        remembered = next;
+      } else if (isRemembered()) {
+        localStorage.removeItem(key);
+        remembered = null;
+      }
     } catch { notify('浏览器限制了存储，地点偏好未能保存') }
+    site = next;
     $('location').close();
     refresh();
   };
 
-  connectPlan({ $, clock, planner: createPlanner(Astronomy, clock), getState: () => ({site, ms, target}),
+  function snapshot() {
+    return { site: { ...site }, ms: active ? ms : now(), target };
+  }
+  function replay(star, time, place) {
+    if (place) site = place;
+    ms = time;
+    live = false;
+    target = star;
+    chart.reset();
+    if (active) refresh();
+    else open();
+    $('sky').focus({ preventScroll:true });
+  }
+  connectPlan({ $, clock, planner: createPlanner(Astronomy, clock), getState: snapshot,
     setTime: value => { chart.reset(); setTime(value) } });
-  return { select, close, get active() { return active }, get target() { return target } };
+  return { select, close, snapshot, replay, get active() { return active }, get target() { return target } };
 }

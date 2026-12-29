@@ -1,0 +1,76 @@
+/* Journal and backup controls are local to this browser. */
+#open-journal i { color: var(--gold) }
+#write-entry { margin-left: auto; margin-right: 15px; font: 13px "Microsoft YaHei", sans-serif; gap: 4px; color: var(--gold) }
+.notebook { font-size: 14px; max-height: 90dvh; color: #c5d2df }
+.notebook .dialog-head { margin-bottom: 13px }
+.notebook .hint, .notebook small { color: #aabbd0; font-size: 13px; line-height: 1.7 }
+.notebook .status { color: var(--gold); margin: 8px 0; line-height: 1.6 }
+.notebook .status:empty { display: none }
+.notebook input:not([type=checkbox]), .notebook select, .notebook textarea {
+  font: inherit; border-radius: 4px; border: 1px solid #8096aa68; background: #09182b; color: var(--paper);
+  width: 100%; max-width: 100%; min-width: 0; min-height: 40px; padding: 0 9px; margin: 0;
+}
+.notebook input::placeholder, .notebook textarea::placeholder { color: #8399b1 }
+.notebook textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
+.notebook textarea { padding: 9px; resize: vertical; display: block; line-height: 1.8 }
+.note-tools, .entry-top, .entry-actions, #entry-head { display: flex; gap: 16px; align-items: center }
+.note-tools { justify-content: space-between; margin-top: 12px }
+#journal-result { width: auto; flex-shrink: 0 }
+#journal-count { margin-right: auto }
+#journal button:not(.gold-button) { color: var(--gold) }
+#journal .dialog-head button:not(:hover) { color: var(--paper) }
+#new-entry { padding: 0 14px; min-height: 37px; gap: 6px; letter-spacing: .04em }
+#new-entry svg { width: 17px }
+#entry-list > p { margin: 30px 0 16px; color: #a3b9ce; text-align: center }
+#entry-list article { padding: 18px 0 6px; border-bottom: 1px solid var(--rule) }
+#entry-list article:last-child { border-bottom: 0; padding-bottom: 0 }
+#entry-list h3 { margin: 0; font-size: 21px; letter-spacing: .06em; color: var(--paper) }
+#entry-list small { display: block; margin: 6px 0 }
+#entry-list article p { white-space: pre-wrap; overflow-wrap: anywhere }
+.entry-top span { color: #ddbe8d; font-size: 13px }
+.entry-top [data-result=seen] { color: #96dec3 }
+.entry-top [data-result=missed] { color: #e7aa9f }
+.entry-actions { justify-content: end; gap: 20px }
+#more-entries { margin: 16px auto 0 }
+#editor, #transfer { width: min(94vw, 492px) }
+#entry-form { display: grid; gap: 12px }
+#entry-form .form-line label { min-width: 0 }
+#entry-form input:not([type=checkbox]), #entry-form select, #entry-form textarea { margin-top: 4px }
+#entry-form .note-tools, #entry-form p { margin: 0 }
+#entry-head { justify-content: space-between; padding: 4px 0 11px; border-bottom: 1px solid var(--rule) }
+#entry-star { color: var(--gold); font: 20px var(--serif) }
+#entry-id, #entry-zone { font-size: 13px; color: #abc0d7 }
+#entry-id { white-space: nowrap }
+#delete-entry { color: #ffa793; flex-shrink: 0 }
+#save-entry { flex: 1 }
+#transfer h3 { font-size: 18px; margin: 8px 0 }
+#transfer .inline-check { margin: 10px 0 }
+#transfer button.gold-button { width: 100%; margin-top: 12px }
+#choose-backup { width: 100%; min-height: 42px; color: var(--gold); border: 1px solid var(--rule); border-radius: 4px }
+#choose-backup:hover { background: #162d44 }
+#transfer-status { overflow-wrap: anywhere }
+#notice { max-width: calc(100vw - 24px); white-space: normal; width: max-content; text-align: center }
+@media (max-width: 1230px) {
+  #open-journal span { display: none }
+}
+@media (min-width: 861px) and (max-width: 1040px) {
+  nav .search { width: 36px; padding: 0; border: 0; background: none }
+  nav .search span, kbd { display: none }
+}
+@media (max-width: 420px) {
+  #browse span { display: none }
+  #open-journal span { display: inline }
+  #open-journal { gap: 4px; font-size: 13px }
+  #entry-star { font-size: 17px }
+  #entry-id, #entry-zone { font-size: 12px }
+  .notebook { font-size: 13px; padding: 14px; max-height: 94dvh }
+  .note-tools, .entry-top, #entry-head { gap: 9px }
+  #new-entry { padding: 0 9px }
+  .notebook input:not([type=checkbox]), .notebook select { padding: 0 4px }
+  #entry-form textarea, #journal-query { font-size: 16px }
+  #write-entry { margin-right: 10px }
+}
+@media (max-width: 340px) {
+  #open-journal span { display: none }
+  #new-entry i { display: none }
+}

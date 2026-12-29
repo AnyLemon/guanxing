@@ -292,6 +292,108 @@ async function check(browser, file) {
   await page.close();
 }
 
+async function checkJournal(browser) {
+  const page = await browser.newPage({ viewport:{width:375,height:812} });
+  const errors = [];
+  page.setDefaultTimeout(8000);
+  await page.context().setOffline(true);
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(pathToFileURL(resolve(__dirname, '../dist/观星-离线版.html')).href);
+  await page.click('#fav');
+  await page.click('#local-sky');
+  await page.click('#find-star');
+  await page.fill('#query','北极星');
+  await page.keyboard.press('Enter');
+  await page.click('#write-entry');
+  assert.match(await page.textContent('#entry-star'), /勾陈一/);
+  assert.equal(await page.isChecked('#entry-location'),false);
+  await page.check('#entry-location');
+  await page.fill('#entry-date','2026-12-15');
+  await page.fill('#entry-time','21:20');
+  await page.selectOption('#entry-result','seen');
+  const note = '北方清晰，<b>明亮</b>';
+  await page.fill('#entry-note',note);
+  await page.click('#save-entry');
+  assert.equal(await page.locator('#entry-list article b').count(),0);
+  assert.equal(await page.textContent('#entry-list article p'),note);
+  await page.reload();
+  await page.click('#open-journal');
+  await page.selectOption('#journal-result','planned');
+  assert.equal(await page.locator('#entry-list article').count(),0);
+  await page.selectOption('#journal-result','seen');
+  await page.fill('#journal-query','HIP 11767');
+  assert.equal(await page.locator('#entry-list article').count(),1);
+  await page.click('#backup-open');
+  async function download() {
+    const [file] = await Promise.all([page.waitForEvent('download'),page.click('#download-backup')]);
+    assert.match(file.suggestedFilename(), /观星备份-.+\.json$/);
+    return JSON.parse(readFileSync(await file.path(),'utf8'));
+  }
+  const neutral = await download();
+  assert.equal(neutral.observations[0].location,undefined);
+  assert.deepEqual(neutral.favorites,['角']);
+  await page.check('#backup-location');
+  const data = await download();
+  assert.equal(data.observations[0].location.lat,39.9);
+  // Restore in an empty, isolated Playwright profile.
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.click('#open-journal');
+  await page.click('#backup-open');
+  const upload = content => page.setInputFiles('#backup-file',{
+    name:'test.json',mimeType:'application/json',buffer:Buffer.from(content)
+  });
+  await upload('{');
+  await page.getByText(/没有导入任何内容/).waitFor();
+  assert(await page.isHidden('#restore-apply'));
+  await upload(JSON.stringify(data));
+  await page.locator('#restore-apply').waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('guanxing.observations.v1')),null);
+  await page.check('#restore-location');
+  await page.click('#restore-apply');
+  assert.equal(await page.getAttribute('#fav','aria-pressed'),'true');
+  await page.click('#backup-open');
+  await upload(JSON.stringify(data));
+  await page.getByText(/跳过已有的 1 条/).waitFor();
+  assert(await page.isHidden('#restore-apply'));
+  await page.click('#transfer [data-close]');
+  await page.fill('#journal-query','北极星');
+  await page.keyboard.press('Escape');
+  assert(await page.isHidden('#journal'));
+  await page.click('#local-sky');
+  await page.click('#set-site');
+  await page.selectOption('#city',{label:'上海'});
+  await page.check('#remember-site');
+  await page.click('#apply-site');
+  await page.click('#open-journal');
+  await page.getByRole('button',{name:'回看星图'}).click();
+  assert.equal(await page.textContent('#place'),'北京');
+  assert.equal(await page.textContent('#sky-time'),'21:20');
+  assert.equal(await page.textContent('#sky-date'),'2026 / 12 / 15');
+  assert.match(await page.textContent('#target-name'),/北极星/);
+  await page.click('#set-clock');
+  assert.equal(await page.isChecked('#remember-site'),false);
+  await page.fill('#wall-time','22:20');
+  await page.click('#apply-site');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('guanxing.site.v1')).name),
+    '上海','回看异地记录和调时不会改写已记住的地点');
+  await page.click('#open-journal');
+  await page.getByRole('button',{name:'编辑',exact:true}).click();
+  await page.fill('#entry-note','修订内容');
+  page.once('dialog', d => d.dismiss());
+  await page.click('#editor [data-close]');
+  assert(await page.isVisible('#editor'));
+  await page.click('#save-entry');
+  assert.equal(await page.textContent('#entry-list article p'),'修订内容');
+  await page.getByRole('button',{name:'编辑',exact:true}).click();
+  page.once('dialog', d => d.accept());
+  await page.click('#delete-entry');
+  assert.equal(await page.locator('#entry-list article').count(),0);
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('观测记录、离线备份和回看验证通过');
+}
+
 async function checkTouch(browser) {
   const page = await browser.newPage({
     viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3
@@ -370,6 +472,7 @@ async function checkPages(browser) {
     .filter(e => !e.isDirectory()).map(e => relative(root, resolve(e.parentPath, e.name)).replaceAll('\\','/'));
   assert.deepEqual(files.sort(), [
     'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
+    'src/collection.js', 'src/journal.js', 'src/journal.css',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
     'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
@@ -405,6 +508,7 @@ async function checkPages(browser) {
   try {
     for (const file of ['index.html', 'dist/site/index.html', 'dist/观星-离线版.html']) await check(browser, file);
     await checkTouch(browser);
+    await checkJournal(browser);
     await checkPages(browser);
   } finally {
     await browser.close();

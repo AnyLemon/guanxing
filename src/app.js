@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const icons = {
+  journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
   external: '<path d="M7 17 19 5M8 5h11v11"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5.3 5.3"/>',
@@ -58,12 +59,8 @@ const chart = createChart($('sky'), catalog, choose, skyClock);
 const localSky = createLocalSky({ $, chart, clock: skyClock, notify, showEntry: choose, openLibrary });
 let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
 let onlySaved = false, browseAtlas = false, messageTimer;
-const storageKey = 'guanxing.favorites.v1';
-let favorites = new Set();
-try {
-  const keys = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (Array.isArray(keys)) favorites = new Set(keys.filter(key => catalog.byId.has(key)));
-} catch { /* Reading the chart still works if file storage is unavailable. */ }
+const collection = createCollection(catalog, skyClock, () => localStorage);
+const favorites = collection.favorites;
 function notify(text) {
   $('notice').textContent = text;
   $('notice').hidden = false;
@@ -78,13 +75,10 @@ function updateBookmark() {
 }
 $('fav').onclick = () => {
   const { id, title } = selected;
-  if (favorites.has(id)) favorites.delete(id);
-  else favorites.add(id);
+  const saved = collection.toggle(id);
   updateBookmark();
-  try {
-    localStorage.setItem(storageKey, JSON.stringify([...favorites]));
-    notify(favorites.has(id) ? '已收藏' + title : '已取消收藏');
-  } catch { notify('浏览器限制了存储，收藏仅在本次打开时保留') }
+  if (saved) notify(favorites.has(id) ? '已收藏' + title : '已取消收藏');
+  else notify('收藏仅在本次打开时保留，可在观测簿导出备份');
 };
 
 const regionButtons = catalog.areas.map(area => {
@@ -190,6 +184,11 @@ $('explore').onclick = () => {
   $('next').focus({ preventScroll: true });
 };
 choose(lastMansion);
+connectJournal({
+  $, catalog, clock: skyClock, localSky, collection, notify, updateBookmark,
+  target: () => localSky.active ? localSky.target :
+    selected.kind === 'area' ? catalog.byId.get(selected.start).main : currentStar
+});
 
 function toggleLayers(open) {
   $('layers').setAttribute('aria-expanded', String(open));
@@ -296,11 +295,14 @@ $('query').onkeydown = event => {
 $('saved').onclick = () => { onlySaved = !onlySaved; filterLibrary() };
 $('guide').onclick = () => $('help').showModal();
 for (const dialog of document.querySelectorAll('dialog')) {
-  dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  const dismiss = () => {
+    if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+  };
+  dialog.querySelector('[data-close]').onclick = dismiss;
   dialog.onclick = event => {
     const r = dialog.getBoundingClientRect();
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
-      if (event.target === dialog) dialog.close();
+      if (event.target === dialog) dismiss();
     }
   };
 }

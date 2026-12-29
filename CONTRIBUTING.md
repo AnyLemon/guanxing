@@ -10,7 +10,8 @@
 | 当地星空、时区与观测地 | [src/observer.js](src/observer.js)、[src/local.js](src/local.js)、[计算说明](docs/OBSERVING.md) |
 | 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[计算测试](tests/observer.test.cjs) |
 | 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
-| 选中状态、收藏、弹窗、快捷键 | [src/app.js](src/app.js) |
+| 选中状态、弹窗、快捷键 | [src/app.js](src/app.js) |
+| 收藏、观测簿和备份 | [存储与校验](src/collection.js)、[记录界面](src/journal.js)、[样式](src/journal.css)、[数据测试](tests/collection.test.cjs) |
 | 布局、图层控件与帮助 | [index.html](index.html)、[src/style.css](src/style.css) |
 | 二十八宿导览和代表星 | [data/lore.js](data/lore.js)、[来源记录](data/LORE.md) |
 | 三垣分组、星官导览和典故 | [data/atlas.js](data/atlas.js)、[选录说明](docs/ATLAS.md) |
@@ -19,6 +20,8 @@
 下载源码后直接打开根目录的 `index.html` 就可以预览。星表已随源码提供。若改动星官清单或数据生成逻辑，请同时提交重新生成的 `data/sky.js` 和对应测试，说明数据来源与修改方式。请保留原始星名中的存疑标记。
 
 总览的 `note` 中用方括号标记可以点选的星名，例如 `[左枢]`。每一处标记需要唯一对应本组的一颗星。改动名称时请检查已保存的收藏键，二十八宿仍用「角」等单字，三垣总览及其他星官使用完整名称。
+
+观测记录以 `hip:` 加 HIP 编号标识恒星，以独立编号区分不同观测。修改存储时请兼容旧键，导入前校验整个文件，并确保默认备份不含经纬度。测试、截图和问题复现请使用模拟笔记与公开城市示例。
 
 ## 提交前检查
 

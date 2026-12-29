@@ -52,6 +52,7 @@ function createCatalog(sky, lore, atlas) {
     return area;
   });
   const namedStars = figures.flatMap(f => f.members);
+  const targets = new Map();
   const familiar = new Map([
     [32349, '天狼星'], [69673, '大角星'], [91262, '织女星'], [97649, '牛郎星']
   ]);
@@ -59,6 +60,8 @@ function createCatalog(sky, lore, atlas) {
     .replace(/v/g, 'u').replace(/\?$/, '');
   const starIndex = new Map();
   for (const star of namedStars) {
+    star.key = 'hip:' + star.hip;
+    targets.set(star.key, star);
     const aliases = [familiar.get(star.hip), ...(sky.aliases[star.hip] || [])].filter(Boolean);
     star.alias = aliases[0];
     star.aliasText = familiar.get(star.hip) || aliases.join('、');
@@ -101,5 +104,5 @@ function createCatalog(sky, lore, atlas) {
     return results;
   }
 
-  return { stars, namedStars, figures, mansions, areas, quadrants, byId, search };
+  return { stars, namedStars, targets, figures, mansions, areas, quadrants, byId, search };
 }
