@@ -123,6 +123,25 @@ async function checkLocalSky(page) {
   assert.equal(await page.textContent('#sky-time'), '00:45');
   assert.equal(await page.getAttribute('#now', 'aria-pressed'), 'false');
   assert.match(await page.textContent('#sky-light'), /夜间/);
+  await page.click('#find-star');
+  await page.fill('#query','天狼星');
+  await page.keyboard.press('Enter');
+  await page.click('#night-plan');
+  assert.equal(await page.textContent('#night-date'), '2026-12-31 晚');
+  assert.equal(await page.locator('#windows button').count(),1);
+  await page.selectOption('#min-alt','60');
+  assert.match(await page.textContent('#windows'), /未达到/);
+  await page.selectOption('#min-alt','25');
+  await page.check('#moon-free');
+  await page.click('#next-night');
+  assert.equal(await page.textContent('#night-date'), '2027-01-01 晚');
+  await page.click('#previous-night');
+  await page.uncheck('#moon-free');
+  await page.click('#windows button');
+  const peak = await page.textContent('#sample-time');
+  assert.match(peak,/次日/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.textContent('#sky-time'), '00:45', '取消预览不改时刻');
   await page.click('#earlier');
   assert.equal(await page.textContent('#sky-date'), '2026 / 12 / 31');
   await page.focus('#scrub');
@@ -160,6 +179,11 @@ async function checkLocalSky(page) {
   await page.reload();
   await page.click('#local-sky');
   assert.equal(await page.textContent('#place'), '广州');
+  await page.click('#night-plan');
+  await page.focus('#plan-minute');
+  await page.keyboard.press('Home');
+  await page.click('#jump-time');
+  assert.equal(await page.textContent('#sky-time'),'12:00');
   await page.click('#set-site');
   await page.uncheck('#remember-site');
   await page.click('#apply-site');
@@ -347,7 +371,7 @@ async function checkPages(browser) {
   assert.deepEqual(files.sort(), [
     'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
-    'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'vendor/astronomy.browser.min.js'
+    'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
   const page = await browser.newPage();
   const base = 'https://example.invalid/guanxing/';

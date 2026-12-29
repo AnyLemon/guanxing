@@ -210,5 +210,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
     refresh();
   };
 
+  connectPlan({ $, clock, planner: createPlanner(Astronomy, clock), getState: () => ({site, ms, target}),
+    setTime: value => { chart.reset(); setTime(value) } });
   return { select, close, get active() { return active }, get target() { return target } };
 }

@@ -20,6 +20,18 @@
 
 恒星坐标变换包含岁差和章动，未修正恒星自行、视差或大气折射。观测地海拔按零处理，地平线按理想水平面计算。天气、月光、光污染和地形会改变实际可见程度。
 
+## 今夜观测如何筛选
+
+一晚从观测地中午 12 时到次日 12 时，午夜以后的时间归前一晚。选择日期范围的边界时取最近的完整夜晚。图表按五分钟间隔连线，时间滑块和筛选按整分钟取样。绿色时段两端均包含，条件如下。
+
+- 太阳中心的几何高度不高于 −18°。
+- 目标达到所选最低高度，默认 25°。
+- 勾选「仅月心在地平线下」时，月心的几何高度低于 0°。
+
+每段取目标最高的一分钟供预览，与天气、实地遮挡和光害无关。高纬地区可能整夜没有天文夜，或 24 小时没有日出、日落。缺失事件显示为横线。日月升落采用 [SearchRiseSet](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#SearchRiseSet) 计算上缘与标准折射，月心跨过几何地平线的时刻会有差异。
+
+月相图以右亮表示盈、左亮表示亏，展示比例，不模拟所在地的倾斜角。照亮比例取自 [Illumination](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#Illumination)，月相名称以日月黄经差近似分段，不用于确定朔望的精确时刻。
+
 ## 依赖复核
 
 使用 npm 的 [astronomy-engine 2.1.19](https://registry.npmjs.org/astronomy-engine/-/astronomy-engine-2.1.19.tgz) 中原始 `package/astronomy.browser.min.js`。本地文件保留 MIT 许可和作者声明，SHA-256 为 `f41139a87941ea017ab902b954c9389fa27ea72083d7fab4971756d7769d14e6`。测试核对文件摘要、坐标系方向、独立球面三角公式、极区、时区与跨日行为。

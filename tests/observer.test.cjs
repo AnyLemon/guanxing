@@ -99,3 +99,41 @@ test('向量批量投影与逐星换算一致，南北半球和极点均无无�
   assert.equal(tools.light(noon.alt),'白昼');
   assert.equal(tools.light(night.alt),'夜间');
 });
+
+runInNewContext(source('src/plan.js').toString(), context);
+const planner = context.createPlanner(astro,tools);
+const sirius = { ra:101.28722, dec:-16.71612 };
+
+test('按当地正午切分整晚，跨零点的同一时段保持连续', () => {
+  const site = tools.cities[0];
+  const start = planner.noon(tools.instant('2026-12-29','22:30',480),480);
+  assert.equal(start, tools.instant('2026-12-29','12:00',480));
+  assert.equal(planner.noon(start + 23*tools.hour,480),start);
+  const plan = planner.compute(start,site,sirius);
+  assert.equal(plan.samples.length,1441);
+  const windows = planner.windows(plan.samples,25,false);
+  assert.equal(windows.length,1);
+  const [block] = windows;
+  assert.ok(block.first < 720 && block.last > 720);
+  assert.equal(plan.samples[block.peak].alt, Math.max(...plan.samples.slice(block.first,block.last+1).map(s=>s.alt)));
+  assert.ok(plan.samples[block.first-1].alt < 25 && plan.samples[block.last+1].alt < 25);
+  assert.equal(planner.windows(plan.samples,45,false).length,0);
+  const [dark] = planner.windows(plan.samples,25,true);
+  assert.ok(dark.last < block.last && plan.samples[dark.last].moon < 0 && plan.samples[dark.last+1].moon >= 0);
+  assert.ok(plan.sunset < plan.moonrise && plan.moonrise < plan.sunrise);
+  const phase = planner.phase(start + 630*tools.minute);
+  assert.ok(phase.fraction > .6 && phase.fraction < .7 && !phase.waxing);
+});
+
+test('极昼无天文夜，极夜无太阳升落，允许多段时间和单分钟窗口', () => {
+  for (const month of [5,11]) {
+    const plan = planner.compute(Date.UTC(2026,month,21,12),{lat:89,lon:0,offset:0},{ra:0,dec:55});
+    assert.equal(plan.sunset,null);
+    assert.equal(plan.sunrise,null);
+    const windows = planner.windows(plan.samples,25,false);
+    assert.equal(windows.length, month === 5 ? 0 : 1);
+    if (windows.length) assert.equal(windows[0].last,1439);
+  }
+  const pieces = planner.windows([25,0,50,55,0].map(alt=>({alt,moon:-10,sun:-18})),25,true);
+  assert.deepEqual(Array.from(pieces,p=>[p.first,p.last,p.peak]),[[0,0,0],[2,3,3]]);
+});
