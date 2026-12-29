@@ -29,6 +29,8 @@ function createChart(canvas, catalog, onSelect, clock) {
   const labels = [];
   const isPrimary = f => local ? f === selected || f.kind === 'mansion' : area ? f.area === area : f.kind === 'mansion';
   const visible = f => f.kind === 'body' ? local && layers.bodies : layers.extra || isPrimary(f);
+  let magnitudeLimit = Infinity;
+  const plotted = s => (!local || s.alt >= 0) && (s.body || s === focused || s.mag <= magnitudeLimit);
   function indexGeometry() {
     const items = area ? area.figures : mansions;
     const step = tau / items.length;
@@ -222,7 +224,7 @@ function createChart(canvas, catalog, onSelect, clock) {
     ctx.save();
     ctx.translate(offsetX * radius, offsetY * radius);
     ctx.rotate(angle);
-    if (!local || horizonFog.width) {
+    if (magnitudeLimit === Infinity && (!local || horizonFog.width)) {
       ctx.globalAlpha = local ? .23 : .30;
       ctx.drawImage(local ? horizonFog : fog, -r, -r, 2 * r, 2 * r);
       ctx.globalAlpha = 1;
@@ -255,7 +257,7 @@ function createChart(canvas, catalog, onSelect, clock) {
     for (const s of stars.values()) {
       const x = s.u = (s.x * cos - s.y * sin) * r + offsetX * radius;
       const y = s.v = (s.x * sin + s.y * cos) * r + offsetY * radius;
-      if ((local && s.alt < 0) || x*x + y*y > radius * radius) continue;
+      if (!plotted(s) || x*x + y*y > radius * radius) continue;
       const size = Math.max(.34, 1.68 - .218 * s.mag) * z;
       if (s.mag < 2.3) {
         const warm = s.hip === 80763 || s.hip === 27989 || s.hip === 21421;
@@ -315,12 +317,12 @@ function createChart(canvas, catalog, onSelect, clock) {
     ctx.globalAlpha = extra && !over ? (area ? .49 : .8) : 1;
     if (layers.lines) {
       for (const [a, b] of segments) {
-        if (local && (a.alt < 0 || b.alt < 0)) continue;
+        if (!plotted(a) || !plotted(b)) continue;
         line([a.u, a.v], [b.u, b.v], color + (emphasis ? 'ff' : extra ? '88' : 'de'), emphasis ? 1.85 : 1.1);
       }
     }
     for (const s of members) {
-      if (local && s.alt < 0) continue;
+      if (!plotted(s)) continue;
       const {u, v} = s;
       if (emphasis) glow(u, v, active || over ? 15 : 9, color);
       const size = Math.max(extra ? 1.15 : 1.5, 2.85 - s.mag * .27) * clamp(radius * scale / 215, .69, 1.12);
@@ -335,9 +337,9 @@ function createChart(canvas, catalog, onSelect, clock) {
     labels.length = 0;
     const small = radius < 205;
     const h = small ? 11 : 13;
-    const points = local ? localTargets.filter(s => visible(s.figure) && s.alt >= 0) :
-      layers.extra ? namedStars : namedStars.filter(s => visible(s.figure));
-    const segments = layers.lines ? (area ? area.figures : mansions).flatMap(f => f.segments) : [];
+    const points = (local ? localTargets : namedStars).filter(s => visible(s.figure) && plotted(s));
+    const segments = layers.lines ? (area ? area.figures : mansions).flatMap(f => f.segments)
+      .filter(([a,b]) => plotted(a) && plotted(b)) : [];
     const directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
     // A segment crosses a label if their bounding boxes overlap and the
     // rectangle straddles the line. Try a clearer side of the star first.
@@ -351,7 +353,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       });
     }
     function label(star, text, active) {
-      if (local && star.alt < 0) return;
+      if (!plotted(star)) return;
       const {u, v} = star;
       if (u*u + v*v > radius * radius) return;
       ctx.font = (active ? h + 1 : h) + 'px ' + serif;
@@ -531,6 +533,21 @@ function createChart(canvas, catalog, onSelect, clock) {
   function reset() {
     angle = 0;
     zoom(1);
+    canvas.dispatchEvent(new Event('skyreset'));
+  }
+  function face(azimuth, track = false) {
+    // Before rotation, the selected horizon point has screen angle
+    // -90° - azimuth. Rotate it to the bottom of the instrument (+90°).
+    angle = (180 + azimuth) % 360 * tau / 360;
+    if (track && focused?.alt >= 0) centerOn(focused.x, focused.y);
+    else zoom(1);
+    clearHover();
+    redraw();
+  }
+  function limitMagnitude(value) {
+    magnitudeLimit = value;
+    clearHover();
+    redraw();
   }
   const brightStars = [...namedStars].sort((a,b) => a.mag-b.mag);
   function setHorizon(ms, site) {
@@ -571,7 +588,7 @@ function createChart(canvas, catalog, onSelect, clock) {
     const hitLabel = labels.find(b => Math.abs(x - b.x) <= b.w/2 + 2 && Math.abs(y - b.y) <= b.h/2 + 1);
     let nearest = null, distance = touch ? 16 : 9;
     for (const s of local ? localTargets : namedStars) {
-      if (!visible(s.figure) || (local && s.alt < 0)) continue;
+      if (!visible(s.figure) || !plotted(s)) continue;
       const delta = Math.hypot(s.u - x, s.v - y);
       if (delta < distance && Math.hypot(s.u, s.v) <= radius) {
         nearest = s;
@@ -634,6 +651,7 @@ function createChart(canvas, catalog, onSelect, clock) {
     } else {
       if (Math.hypot(p.x, p.y) < 14) return;
       angle = (angle + Math.atan2(p.y, p.x) - Math.atan2(last.y, last.x)) % tau;
+      canvas.dispatchEvent(new Event('skyrotate'));
     }
     redraw();
   });
@@ -680,5 +698,5 @@ function createChart(canvas, catalog, onSelect, clock) {
   resize();
   new ResizeObserver(resize).observe(canvas);
   zoom(1);
-  return { select, reset, setHorizon, brightStars };
+  return { select, reset, setHorizon, brightStars, face, limitMagnitude };
 }

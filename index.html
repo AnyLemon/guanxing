@@ -10,8 +10,16 @@
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/plan.css">
   <link rel="stylesheet" href="src/journal.css">
+  <link rel="stylesheet" href="src/field.css">
 </head>
 <body>
+  <svg class="filters" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <filter id="red-light" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values=".26 .63 .11 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+      </filter>
+    </defs>
+  </svg>
   <canvas id="dusk" aria-hidden="true"></canvas>
   <header>
     <div class="brand"><img alt="" src="assets/mark.svg"><h1>观星</h1></div>
@@ -44,6 +52,15 @@
           <label><input type="checkbox" data-layer="grid" checked><span id="grid-label">赤道网格</span></label>
           <label><input type="checkbox" data-layer="extra" checked>其他星官</label>
           <label id="bodies-layer" hidden><input id="show-bodies" type="checkbox" data-layer="bodies" checked>日月五星</label>
+          <div class="sky-limit">
+            <label for="mag-limit">恒星上限 <output id="mag-label" for="mag-limit">全部</output></label>
+            <input id="mag-limit" type="range" min="0" max="7" step="1" value="7" aria-label="恒星视星等上限">
+          </div>
+          <label class="red-switch"><input type="checkbox" id="red-mode">夜间红光</label>
+          <div id="red-control" class="sky-limit" hidden>
+            <label for="red-level">红光亮度 <output id="red-value" for="red-level">80%</output></label>
+            <input type="range" id="red-level" min="35" max="100" step="5" value="80" aria-label="红光亮度">
+          </div>
         </div>
         <b></b>
         <button id="minus" aria-label="缩小" title="缩小 (−)"><i data-icon="minus"></i></button>
@@ -90,6 +107,7 @@
       <div class="place-row">
         <button id="set-site" title="设置地点与时间"><i data-icon="pin"></i><span id="place"></span><i data-icon="right"></i></button>
         <span id="zone"></span>
+        <button id="field-enter" title="实地模式 (F)"><i data-icon="compass"></i>实地模式</button>
       </div>
       <div class="clock-row">
         <button id="set-clock" aria-label="修改观测时间"><time id="sky-time"></time><span id="sky-date"></span></button>
@@ -121,6 +139,34 @@
       <div class="target-line"><h3>高空亮星</h3><button id="solar-list">日月五星</button><button id="night-plan">今夜观测<i data-icon="right"></i></button></div>
       <div id="high-stars"></div>
     </article>
+    <section id="field-dock" aria-label="实地模式" hidden>
+      <div class="field-bar">
+        <button id="field-exit"><i data-icon="left"></i>返回</button>
+        <button id="field-clock" data-action="set-clock" title="地点与时间"></button>
+        <button id="field-red" aria-pressed="false" title="夜间红光 (R)">红光</button>
+      </div>
+      <div class="field-readings" aria-live="polite">
+        <div><h2 id="field-name"></h2><strong id="field-height"></strong></div>
+        <p id="field-bearing"></p>
+      </div>
+      <div class="field-setup">
+        <label>面向<select id="facing" aria-label="星图下沿朝向">
+          <option value="0">北</option><option value="45">东北</option>
+          <option value="90">东</option><option value="135">东南</option>
+          <option value="180" selected>南</option><option value="225">西南</option>
+          <option value="270">西</option><option value="315">西北</option>
+          <option value="target">目标</option><option value="custom" disabled>手动</option>
+        </select></label>
+        <button data-action="earlier" aria-label="前一小时"><i data-icon="left"></i></button>
+        <button data-action="now" id="field-now"></button>
+        <button data-action="later" aria-label="后一小时"><i data-icon="right"></i></button>
+      </div>
+      <div class="field-actions">
+        <button data-action="find-star"><i data-icon="search"></i>换目标</button>
+        <button data-action="write-entry"><i data-icon="journal"></i>记一笔</button>
+        <button data-action="night-plan" id="field-plan">今夜观测</button>
+      </div>
+    </section>
   </main>
   <dialog id="journal" class="notebook" aria-labelledby="journal-title">
     <div class="dialog-head"><h2 id="journal-title">观测簿</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
@@ -281,6 +327,9 @@
       <h3>认识三垣</h3>
       <p>点顶部「三垣星官」，选紫微垣、太微垣、天市垣或「其他」。每组选出八个星官，外圈是它们的目录。点选外圈可放大星官，点亮星也能查看星名。再点当前组名就能回到总览。「其他」跨天区选星，三垣只展示部分星官。</p>
       <p>典故里带下划线的星名可以直接点选。试着搜索“北极星”，再搜索“北极”，看看勾陈一和北极五星的位置有何不同。图鉴支持星名、别名、星官拼音和具名星的 HIP 编号。用卡片里的星名下拉框切换同组恒星。</p>
+      <h3>实地模式和红光</h3>
+      <p>在当地星空点「实地模式」或按 F。选择面向的方位，让图中相应的地平线转到下沿。选「目标」跟随目标方位，一倍时拖动可改为手动。方位需要自行确认，程序不读取设备罗盘。按 Esc 退出实地模式。</p>
+      <p>点「图层」或按 R 可切换红光，亮度只影响本页。调低恒星视星等上限可以减少星点，数值越小显示的星越亮，选中的恒星仍会保留。浏览器菜单和系统弹窗可能保持原来的颜色。</p>
       <h3>安排一晚的观测</h3>
       <p>在当地星空点「今夜观测」，再点「多目标对比」。每行绿色时间条代表满足筛选条件的分钟。点选一段可查看最高点，点「记为计划」将这个时刻存入观测簿。对比时可下载日历，文件只含目标和时段等观测信息，不含地点或笔记。</p>
       <h3>观测簿</h3>
@@ -306,7 +355,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.7.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.8.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
@@ -321,6 +370,7 @@
   <script src="src/observer.js"></script>
   <script src="src/schedule.js"></script>
   <script src="src/plan.js"></script>
+  <script src="src/field.js"></script>
   <script src="src/local.js"></script>
   <script src="src/chart.js"></script>
   <script src="src/app.js"></script>

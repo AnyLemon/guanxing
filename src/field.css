@@ -1,0 +1,117 @@
+/* Apply a single monochrome transform to the app, including the canvas. */
+svg.filters { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none }
+/* Chromium paints mobile tap highlights above the filtered layer. */
+:root.red-sky, #field-red, .red-switch { -webkit-tap-highlight-color: rgba(186,0,0,.28) }
+:root.red-sky { background-color: #060000 }
+/* Apply the filter to painted surfaces. Some engines skip a filter on the
+   document root, and modal dialogs are painted in a separate top layer. */
+.red-sky :is(header, main, #notice, dialog[open]) {
+  filter: url(#red-light) brightness(var(--red-brightness, 80%));
+}
+.red-sky body { background: #030000 }
+.red-sky #dusk { display: none }
+.red-sky dialog::backdrop { background: #000b }
+.red-sky :is(button, a, input, select, textarea) { accent-color: #ff987e; transition: none }
+.red-sky option { color: #ee5843; background: #0b0000 }
+.red-sky ::selection { background: #591100; color: #ff8065 }
+#options {
+  min-width: 180px; max-height: min(74dvh, 415px); overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-color: #756349 #0a1b2a; z-index: 3;
+}
+#options.below { top: calc(100% + 10px); bottom: auto }
+#options .sky-limit { padding-block: 3px 5px; border-block: 1px solid var(--rule) }
+#options .sky-limit label { height: 30px; justify-content: space-between; font-size: 13px }
+.sky-limit output { color: var(--gold) }
+#options .sky-limit input { width: 100%; height: 26px; display: block; cursor: pointer }
+#field-enter { color: var(--gold); font-size: 13px; gap: 4px }
+#observing #field-enter svg { width: 18px }
+@media (min-width: 861px) and (max-width: 1140px), (max-width: 370px) {
+  #set-site { font-size: 17px; gap: 2px }
+  #set-site i:last-child, #field-enter i { display: none }
+  #zone { font-size: 12px }
+}
+
+/* Field view leaves the chart and readings on one screen. */
+body.in-field {
+  --field-gap: clamp(10px, 2.1vw, 40px);
+  background-color: #050e1b; background-image: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.red-sky body.in-field { background: #030000 }
+.in-field header, .in-field #observing, .in-field #dusk { display: none }
+.in-field main {
+  display: grid; height: 100dvh; min-height: 344px;
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  grid-template-columns: minmax(0,1fr) clamp(266px, 29vw, 390px);
+  grid-template-rows: minmax(0,1fr); align-items: center;
+  padding: 0 var(--field-gap) 0 6px; gap: var(--field-gap);
+}
+.in-field .map { padding: 8px 0 12px; height: 100%; min-height: 0; gap: 6px }
+.in-field .stage { width: 100%; min-height: 0; aspect-ratio: auto; flex: 1 }
+.in-field #options { max-height: calc(100dvh - 88px) }
+#field-dock {
+  width: 100%; min-width: 0; align-self: center; max-height: 100%; overflow: auto;
+  color: #bed0dd; font-size: 15px; padding-block: 8px;
+}
+#field-dock svg { width: 17px; height: 17px }
+#field-dock button { min-height: 43px; min-width: 40px; gap: 5px }
+.field-bar, .field-readings div, .field-setup, .field-setup label, .field-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 7px;
+}
+.field-bar { color: var(--gold); border-bottom: 1px solid var(--rule); padding-bottom: 8px }
+#field-clock { color: var(--paper); font: 18px var(--serif) }
+#field-red { border: 1px solid #e591785c; color: #f2ac9b; border-radius: 5px; padding-inline: 9px }
+.field-readings { margin-block: clamp(15px, 4vh, 48px) }
+#field-name { margin: 0; color: var(--paper); font: clamp(26px, 2.5vw, 40px)/1.3 var(--serif) }
+#field-height { color: #a1e2c6; font: 19px var(--serif); flex-shrink: 0 }
+#field-height.below { color: #f2aa8d }
+#field-bearing { font-size: 14px; margin-top: 8px }
+.field-setup { margin: 12px 0; padding: 8px 0; border-block: 1px solid var(--rule) }
+.field-setup label { flex-shrink: 0; margin-right: auto; font-size: 14px }
+.field-setup select { min-height: 40px; padding-inline: 6px; color: var(--paper); background: #0f2031; border: 1px solid var(--rule); border-radius: 5px }
+#field-now { font-size: 14px; color: var(--gold); min-width: 58px }
+#field-now[aria-pressed=true] { color: #99dbbb }
+.field-actions button { flex: 1; border-radius: 5px; color: var(--gold); font-size: 14px; background: #c8ad7c0e; border: 1px solid #c8ad7c42 }
+@media (max-aspect-ratio: 1/1), (max-width: 539px) {
+  .in-field main {
+    grid-template-columns: 100%; grid-template-rows: minmax(220px,1fr) auto;
+    height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 470px; padding: 0; gap: 0;
+  }
+  .in-field .map { padding: 4px 0 0 }
+  #field-dock { width: min(94%, 580px); margin: auto }
+  .field-bar { padding-bottom: 4px }
+  .field-readings { margin: 8px 0 }
+  #field-bearing { margin: 3px 0 0 }
+  .field-setup { margin: 6px 0; padding: 2px 0 }
+}
+@media (max-width: 370px), (max-height: 510px), (min-aspect-ratio: 1/1) and (max-width: 1040px) {
+  #field-clock { font-size: 15px }
+  #field-dock { font-size: 14px }
+  #field-name { font-size: 23px }
+  #field-height { font-size: 16px }
+  #field-bearing, #field-now { font-size: 12px }
+  .field-actions, .field-setup { gap: 2px }
+  .field-setup select { padding: 0 4px }
+  .field-setup label, .field-actions button { font-size: 13px }
+  .field-actions button i { display: none }
+  #field-red { padding-inline: 5px }
+}
+@media (max-height: 510px) and (min-width: 540px) {
+  .in-field main { min-height: 288px; grid-template-columns: minmax(0,1fr) clamp(242px, 33vw, 328px) }
+  .in-field .map { padding: 1px 0 5px }
+  .field-setup, .field-readings { margin-block: 8px }
+  .field-bar { padding-bottom: 4px }
+  .field-setup { padding: 3px 0 }
+  .in-field .toolbar { padding-block: 1px }
+}
+@media (min-width: 540px) and (max-width: 660px) and (orientation: landscape) {
+  .in-field main { grid-template-columns: minmax(0,1fr) 244px; gap: 5px; padding: 0 6px 0 0 }
+  .in-field .toolbar { padding-inline: 4px; gap: 1px }
+  .in-field .toolbar b { margin-inline: 1px }
+  .in-field .toolbar button { padding-inline: 3px; gap: 4px }
+  .in-field #zoom { width: 41px; font-size: 14px }
+  #field-dock .field-setup button { min-width: 35px }
+  #field-dock #field-now { min-width: 51px }
+  .field-setup label { gap: 4px }
+}

@@ -1,11 +1,11 @@
 'use strict';
 
-function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updateBookmark }) {
+function createLocalSky({ $, chart, clock, field, notify, showEntry, openLibrary, updateBookmark }) {
   const key = 'guanxing.site.v1';
   const staticLabel = $('sky').getAttribute('aria-label');
   let site = clock.cities[0], ms = 0, live = true, timer, active = false, target;
   let requestId = 0, editedTime = false, remembered = null;
-  let suggested = [];
+  let suggested = [], solarAltitude;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (clock.validSite(saved)) {
@@ -37,6 +37,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updat
     for (const button of $('high-stars').children) {
       button.setAttribute('aria-pressed', Number(button.dataset.hip) === target.hip);
     }
+    field.update(target, site, ms, live, solarAltitude);
   }
   function select(star, keepView = false) {
     target = star;
@@ -69,6 +70,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updat
     ms = Math.max(start, Math.min(end, ms));
     const { date, time } = clock.civil(ms, site.offset);
     const sun = chart.setHorizon(ms, site);
+    solarAltitude = sun.alt;
     $('place').textContent = site.name;
     $('zone').textContent = clock.zone(site.offset);
     $('sky-date').textContent = date.replaceAll('-', ' / ');
@@ -108,6 +110,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updat
   }
   function close() {
     if (!active) return;
+    field.close();
     active = false;
     clearTimeout(timer);
     $('details').hidden = false;

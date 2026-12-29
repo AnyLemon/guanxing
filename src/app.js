@@ -12,6 +12,7 @@ function downloadBlob(file, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 const icons = {
+  compass: '<circle cx="12" cy="12" r="9.4"/><path d="m16.5 7.5-3 6-6 3 3-6zM10.5 10.5l3 3"/>',
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
   external: '<path d="M7 17 19 5M8 5h11v11"/>',
@@ -66,7 +67,8 @@ window.addEventListener('resize', paintDusk);
 const catalog = createCatalog(SKY, LORE, ATLAS);
 const skyClock = createObserverTools(Astronomy);
 const chart = createChart($('sky'), catalog, choose, skyClock);
-const localSky = createLocalSky({ $, chart, clock: skyClock, notify, showEntry: choose, openLibrary, updateBookmark });
+const field = connectField({ $, chart, clock:skyClock });
+const localSky = createLocalSky({ $, chart, clock: skyClock, field, notify, showEntry: choose, openLibrary, updateBookmark });
 let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
 let onlySaved = false, bookMode = 'mansion', messageTimer;
 const collection = createCollection(catalog, skyClock, () => localStorage);
@@ -211,10 +213,25 @@ connectPlan({
   schedule: createSchedule(catalog, collection, skyClock, planner), savePlan: journalUI.plan
 });
 
+function placeLayers() {
+  const menu = $('options');
+  if (menu.hidden) return;
+  const rect = menu.parentElement.getBoundingClientRect();
+  const above = rect.top - 18, below = innerHeight - rect.bottom - 18;
+  const down = above < 370 && below > above;
+  menu.classList.toggle('below',down);
+  menu.style.maxHeight = Math.max(90,Math.min(415,down ? below : above)) + 'px';
+}
+window.addEventListener('resize', placeLayers);
+window.addEventListener('scroll', placeLayers, {passive:true});
 function toggleLayers(open) {
   $('layers').setAttribute('aria-expanded', String(open));
   $('options').hidden = !open;
-  if (open) $('options').querySelector('input').focus({ preventScroll: true });
+  if (open) {
+    placeLayers();
+    $('options').scrollTop = 0;
+    $('options').querySelector('input').focus({ preventScroll: true });
+  }
 }
 $('layers').onclick = () => toggleLayers($('options').hidden);
 document.addEventListener('pointerdown', e => {
@@ -362,10 +379,19 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
 }
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select, input[type=range]') || document.querySelector('dialog[open]')) return;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
+      e.target.closest('dialog') || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && !$('options').hidden) {
     toggleLayers(false);
     $('layers').focus();
+    return;
+  }
+  if (e.target.matches('select, input[type=range]')) return;
+  if (e.key === 'Escape' && field.active) return field.close();
+  if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
+  if (!e.repeat && e.key.toLowerCase() === 'f' && localSky.active) {
+    toggleLayers(false);
+    return field.active ? field.close() : field.open();
   }
   if (e.key === 'ArrowLeft') stepBy(-1);
   if (e.key === 'ArrowRight') stepBy(1);
