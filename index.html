@@ -16,6 +16,7 @@
     <div class="modes" role="group" aria-label="星图模式">
       <button id="mansions" aria-pressed="true">二十八宿</button>
       <button id="enclosures" aria-pressed="false">三垣星官</button>
+      <button id="local-sky" aria-pressed="false">当地星空</button>
     </div>
     <nav aria-label="星图工具">
       <button id="search" class="search" aria-label="搜索星宿、星官或星名"><i data-icon="search"></i><span>搜索星官、星名</span><kbd>/</kbd></button>
@@ -37,7 +38,7 @@
         <div id="options" hidden role="group" aria-label="选择图层">
           <label><input type="checkbox" data-layer="lines" checked>星官连线</label>
           <label><input type="checkbox" data-layer="labels" checked>星名标注</label>
-          <label><input type="checkbox" data-layer="grid" checked>赤道网格</label>
+          <label><input type="checkbox" data-layer="grid" checked><span id="grid-label">赤道网格</span></label>
           <label><input type="checkbox" data-layer="extra" checked>其他星官</label>
         </div>
         <b></b>
@@ -54,7 +55,7 @@
       <div class="art" role="img" id="art"></div>
       <div class="copy" aria-live="polite" aria-atomic="true">
         <div class="eyebrow"><span id="group"></span><em></em><span id="order"></span></div>
-        <div class="name"><h2 id="title"></h2><span id="pinyin" lang="zh-Latn"></span>
+        <div class="name"><h2 id="title" tabindex="-1"></h2><span id="pinyin" lang="zh-Latn"></span>
           <button id="fav" aria-label="收藏" aria-pressed="false" title="收藏"><i data-icon="bookmark"></i></button>
         </div>
         <p id="description"></p>
@@ -80,7 +81,62 @@
         <button id="next"><span>下一宿</span><i data-icon="right"></i></button>
       </div>
     </article>
+    <article id="observing" aria-label="当地星空" hidden>
+      <div class="corners" aria-hidden="true"></div>
+      <div class="place-row">
+        <button id="set-site" title="设置地点与时间"><i data-icon="pin"></i><span id="place"></span><i data-icon="right"></i></button>
+        <span id="zone"></span>
+      </div>
+      <div class="clock-row">
+        <button id="set-clock" aria-label="修改观测时间"><time id="sky-time"></time><span id="sky-date"></span></button>
+        <button id="now" aria-pressed="true">实时</button>
+      </div>
+      <div class="scrubber">
+        <button id="earlier" aria-label="前一小时" title="前一小时"><i data-icon="left"></i></button>
+        <div><input id="scrub" type="range" min="0" max="1439" step="1" aria-label="观测时刻">
+          <div class="marks" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
+        <button id="later" aria-label="后一小时" title="后一小时"><i data-icon="right"></i></button>
+      </div>
+      <p id="sky-light"></p>
+      <div class="rule"><span></span></div>
+      <div class="target-line"><span>观测目标</span><button id="find-star"><i data-icon="search"></i>换一颗</button></div>
+      <div id="reading" aria-live="polite">
+        <button id="target-info" title="前往图鉴"><span id="target-name"></span><i data-icon="book"></i></button>
+        <p id="target-status"></p>
+        <div id="coordinates">
+          <span>方位角<strong id="bearing"></strong></span>
+          <span>高度角<strong id="altitude"></strong></span>
+          <span>视星等<strong id="brightness"></strong></span>
+        </div>
+      </div>
+      <div class="rule"><span></span></div>
+      <h3>高空亮星</h3>
+      <div id="high-stars"></div>
+    </article>
   </main>
+  <dialog id="location" aria-labelledby="location-title">
+    <div class="dialog-head"><h2 id="location-title">地点与时间</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
+    <form id="site-form">
+      <div class="form-line">
+        <label>观测地<select id="city"></select></label>
+        <button type="button" id="locate"><i data-icon="pin"></i>使用我的位置</button>
+      </div>
+      <div class="form-line">
+        <label>纬度 · 北正南负<input id="latitude" type="number" step="any" min="-90" max="90" required></label>
+        <label>经度 · 东正西负<input id="longitude" type="number" step="any" min="-180" max="180" required></label>
+      </div>
+      <label>时区 · 固定 UTC 偏移<select id="offset"></select></label>
+      <div class="form-line">
+        <label>日期<input id="day" type="date" min="1900-01-01" max="2100-12-31" required></label>
+        <label>当地时间<input id="wall-time" type="time" required></label>
+      </div>
+      <p id="geo-status" role="status"></p>
+      <label class="inline-check"><input id="remember-site" type="checkbox">在这个浏览器记住观测地</label>
+      <p class="hint">星图在本机计算。只在点定位时请求位置，设备定位服务可能需要联网。请确认时区，夏令时需手动调整。</p>
+      <button type="submit" id="apply-site" class="gold-button">查看星空</button>
+    </form>
+  </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <div class="dialog-head"><h2 id="library-title">星宿图鉴</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
     <div class="filter"><label><i data-icon="search"></i><input id="query" type="search" placeholder="星官、星名、拼音或 HIP 编号" aria-label="搜索图鉴" autocomplete="off"></label>
@@ -102,7 +158,11 @@
       <h3>旋转与缩放</h3>
       <p>一倍时沿星盘拖动可旋转。用滚轮、双指或加减按钮缩放，放大后拖动可平移。点击复位回到全图。左右方向键切换星宿或星官，按 / 搜索，按 Esc 关闭弹窗。书签收藏当前星宿、星官或总览，保存在当前浏览器。</p>
       <h3>怎样读图</h3>
-      <p>本图以北天极为中心，采用等距方位投影，从星表的 8,872 颗恒星中绘出赤纬 −60° 以北的 8,157 颗。坐标基准为 J2000.0，未按时间、地点计算地平线。视星等数值越小，星星越亮。星等和编号随选中的星更新。</p>
+      <p>传统星图以北天极为中心，采用等距方位投影，从星表的 8,872 颗恒星中绘出赤纬 −60° 以北的 8,157 颗。坐标基准为 J2000.0。视星等数值越小，星星越亮。</p>
+      <h3>查看当地星空</h3>
+      <p>点城市设置地点、时区和时间，默认示例为北京。拖时间轴可预览一天，左右按钮跨小时移动，点「回到现在」恢复实时。地图朝天看，复位后北在上、东在左，圆心为天顶，外缘为地平线。网格每圈相差 15°。方位角从北向东量起。</p>
+      <p>当地星空按整分钟更新，显示地平线以上的星表成员，白天也会画出星点供学习。高度角为几何值，未计地形、云层、光污染、大气折射和恒星自行。金色圆盘代表太阳。位置由本机计算，只有主动勾选才在浏览器记住观测地。</p>
+      <p>天文计算采用 <a href="https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js" target="_blank" rel="noopener noreferrer">Astronomy Engine 2.1.19</a>（Don Cross，MIT 许可），保留原始授权声明。</p>
       <p>二十八宿以四色区分四象，三垣总览突出本组星官。选中星官后以金色高亮。连线采用一种现代整理版本，古籍中的星数可能不同，带问号的星名表示原始资料存疑。星盘之外的星光、山水、四象和楼阁为装饰插画。</p>
       <h3>资料与许可</h3>
       <p>恒星位置与星等取自 <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg" target="_blank" rel="noopener">HYG v4.1</a>（David Nash / Astronexus）。星官连线和星名来自 <a href="https://github.com/Stellarium/stellarium/tree/34a7dcd829a1ad9bc92729368b6e5674b4cddd5b/skycultures/chinese" target="_blank" rel="noopener">Stellarium 中国星官</a>（Karrie Berglund、Sun Shuwei 等）。星表经筛选、换算及整理，数据及其内嵌副本依 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> 共享。</p>
@@ -113,15 +173,18 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.2.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.3.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
   <div id="notice" role="status" hidden></div>
+  <script src="vendor/astronomy.browser.min.js"></script>
   <script src="data/sky.js"></script>
   <script src="data/lore.js"></script>
   <script src="data/atlas.js"></script>
   <script src="src/catalog.js"></script>
+  <script src="src/observer.js"></script>
+  <script src="src/local.js"></script>
   <script src="src/chart.js"></script>
   <script src="src/app.js"></script>
 </body>

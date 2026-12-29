@@ -2,7 +2,7 @@
 
 // The index follows the traditional sequence. The stars themselves use an
 // azimuthal equidistant projection of J2000 coordinates about the north pole.
-function createChart(canvas, catalog, onSelect) {
+function createChart(canvas, catalog, onSelect, clock) {
   const ctx = canvas.getContext('2d');
   const tip = document.querySelector('#tooltip');
   const tau = 2 * Math.PI;
@@ -11,10 +11,12 @@ function createChart(canvas, catalog, onSelect) {
   const layers = { lines: true, grid: true, labels: true, extra: true };
   const { stars, figures, namedStars, mansions } = catalog;
   for (const s of stars.values()) {
+    s.vector = clock.vector(s.ra, s.dec);
     const a = (s.ra - 60) * tau / 360, r = (90 - s.dec) / 150;
-    s.x = r * Math.cos(a);
-    s.y = r * Math.sin(a);
+    s.x = s.fixedX = r * Math.cos(a);
+    s.y = s.fixedY = r * Math.sin(a);
   }
+  let local = false, sun = null;
   const landmarks = [11767, 69673, 32349, 91262, 97649, 102098, 113368, 24608, 54061, 80763, 27989, 65474];
   const starName = s => s.alias || s.name;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -24,7 +26,7 @@ function createChart(canvas, catalog, onSelect) {
   let selected = mansions[0], focused = selected.main, area = null;
   let hover = null, frame = 0;
   const labels = [];
-  const isPrimary = f => area ? f.area === area : f.kind === 'mansion';
+  const isPrimary = f => local ? f === selected || f.kind === 'mansion' : area ? f.area === area : f.kind === 'mansion';
   const visible = f => layers.extra || isPrimary(f);
   function indexGeometry() {
     const items = area ? area.figures : mansions;
@@ -33,7 +35,8 @@ function createChart(canvas, catalog, onSelect) {
     const first = area ? -tau/4 + step/2 : Math.PI - 3 * step + angle;
     return { items, first, step };
   }
-  const fog = document.createElement('canvas');
+  const fog = document.createElement('canvas'), horizonFog = document.createElement('canvas');
+  let hazeTimer;
 
   function circle(x, y, r, fill, stroke, width = 1) {
     ctx.beginPath();
@@ -68,9 +71,9 @@ function createChart(canvas, catalog, onSelect) {
 
   // A soft backdrop built from the local concentration of catalogue stars.
   // This layer is decorative, separate from the individual plotted points.
-  function prepareFog() {
+  function prepareFog(background) {
     const size = 1024;
-    fog.width = fog.height = size;
+    background.width = background.height = size;
     const brush = document.createElement('canvas');
     brush.width = brush.height = 80;
     const b = brush.getContext('2d');
@@ -80,15 +83,50 @@ function createChart(canvas, catalog, onSelect) {
     gradient.addColorStop(1, '#395ca400');
     b.fillStyle = gradient;
     b.fillRect(0, 0, 80, 80);
-    const f = fog.getContext('2d');
+    const f = background.getContext('2d');
     f.globalCompositeOperation = 'lighter';
     for (const s of stars.values()) {
+      if (local && s.alt < 0) continue;
       const r = 8 + 26 * ((s.hip % 103) / 103);
       f.drawImage(brush, (1 + s.x) * size / 2 - r, (1 + s.y) * size / 2 - r, r * 2, r * 2);
     }
   }
 
+  function drawCompass() {
+    const names = ['北', '东北', '东', '东南', '南', '西南', '西', '西北'];
+    const rim = radius + 9;
+    circle(0, 0, edge + 4, null, '#bd996e88');
+    circle(0, 0, edge, null, '#f3cc80a6');
+    circle(0, 0, rim, null, '#b9986980');
+    circle(0, 0, radius, null, '#eacd8c88');
+    for (let i = 0; i < 360; i += 2) {
+      const a = angle - tau/4 - tau*i/360;
+      const major = i % 10 === 0;
+      line(polar(radius + 1, a), polar(radius + (major ? 9 : 4), a), major ? '#ffe1acbf' : '#d5bc8f70', .9);
+    }
+    for (const [i, name] of names.entries()) {
+      const a = angle - tau/4 - i*tau/8;
+      const minor = i % 2;
+      ctx.font = (minor ? font*.83 : font*1.12) + 'px ' + serif;
+      ctx.fillStyle = i === 0 ? gold : minor ? '#a8bfd5' : pale;
+      ctx.fillText(name, ...polar(rim + band/2, a));
+      if (!minor) glint(...polar(edge + 3, a), i ? 5 : 9, gold);
+      if (radius > 180 && i % 2 === 0) {
+        ctx.font = '13px Georgia, serif';
+        ctx.fillStyle = '#d3b883';
+        ctx.fillText((i*45) + '°', ...polar(edge + 23, a));
+      }
+    }
+    if (focused && focused.alt >= 0 && focused.az !== null) {
+      const a = angle - tau/4 - tau*focused.az/360;
+      const [x, y] = polar(edge + 3, a);
+      glow(x, y, 13, gold);
+      glint(x, y, 7, pale);
+    }
+  }
+
   function drawIndex() {
+    if (local) return drawCompass();
     const { items, first, step } = indexGeometry();
     const rim = radius + 9;
     const outer = edge + 4;
@@ -183,10 +221,22 @@ function createChart(canvas, catalog, onSelect) {
     ctx.save();
     ctx.translate(offsetX * radius, offsetY * radius);
     ctx.rotate(angle);
-    ctx.globalAlpha = .30;
-    ctx.drawImage(fog, -r, -r, 2 * r, 2 * r);
-    ctx.globalAlpha = 1;
-    if (layers.grid) {
+    if (!local || horizonFog.width) {
+      ctx.globalAlpha = local ? .23 : .30;
+      ctx.drawImage(local ? horizonFog : fog, -r, -r, 2 * r, 2 * r);
+      ctx.globalAlpha = 1;
+    }
+    if (layers.grid && local) {
+      for (let i = 1; i <= 5; i++) {
+        ctx.setLineDash(i % 2 ? [2, 4] : []);
+        circle(0, 0, r*i/6, null, i % 2 ? '#aac4e445' : '#b5d3f46b');
+      }
+      ctx.setLineDash([]);
+      for (let i = 0; i < 12; i++) {
+        line(polar(r*.035, i*tau/12), polar(r, i*tau/12), i%3 ? '#b3cbe030' : '#dac49868');
+      }
+      glint(0, 0, 5, '#b9d2eeae');
+    } else if (layers.grid) {
       for (let i = 1; i <= 9; i++) {
         const equator = i === 6;
         ctx.setLineDash(i % 2 ? [2, 4] : []);
@@ -204,7 +254,7 @@ function createChart(canvas, catalog, onSelect) {
     for (const s of stars.values()) {
       const x = s.u = (s.x * cos - s.y * sin) * r + offsetX * radius;
       const y = s.v = (s.x * sin + s.y * cos) * r + offsetY * radius;
-      if (x*x + y*y > radius * radius) continue;
+      if ((local && s.alt < 0) || x*x + y*y > radius * radius) continue;
       const size = Math.max(.34, 1.68 - .218 * s.mag) * z;
       if (s.mag < 2.3) {
         const warm = s.hip === 80763 || s.hip === 27989 || s.hip === 21421;
@@ -217,6 +267,12 @@ function createChart(canvas, catalog, onSelect) {
       else circle(x, y, size, '#f1f6ff');
     }
     ctx.globalAlpha = 1;
+    if (local && sun.alt >= 0) {
+      const x = (sun.x*cos - sun.y*sin)*r + offsetX*radius;
+      const y = (sun.x*sin + sun.y*cos)*r + offsetY*radius;
+      glow(x, y, 32, gold);
+      circle(x, y, 6, pale, gold);
+    }
   }
 
   function drawFigure(figure) {
@@ -230,10 +286,12 @@ function createChart(canvas, catalog, onSelect) {
     ctx.globalAlpha = extra && !over ? (area ? .49 : .8) : 1;
     if (layers.lines) {
       for (const [a, b] of segments) {
+        if (local && (a.alt < 0 || b.alt < 0)) continue;
         line([a.u, a.v], [b.u, b.v], color + (emphasis ? 'ff' : extra ? '88' : 'de'), emphasis ? 1.85 : 1.1);
       }
     }
     for (const s of members) {
+      if (local && s.alt < 0) continue;
       const {u, v} = s;
       if (emphasis) glow(u, v, active || over ? 15 : 9, color);
       const size = Math.max(extra ? 1.15 : 1.5, 2.85 - s.mag * .27) * clamp(radius * scale / 215, .69, 1.12);
@@ -244,7 +302,7 @@ function createChart(canvas, catalog, onSelect) {
   }
 
   function drawLabels() {
-    const marked = focused;
+    const marked = local && focused?.alt < 0 ? null : focused;
     labels.length = 0;
     const small = radius < 205;
     const h = small ? 11 : 13;
@@ -263,6 +321,7 @@ function createChart(canvas, catalog, onSelect) {
       });
     }
     function label(star, text, active) {
+      if (local && star.alt < 0) return;
       const {u, v} = star;
       if (u*u + v*v > radius * radius) return;
       ctx.font = (active ? h + 1 : h) + 'px ' + serif;
@@ -303,6 +362,18 @@ function createChart(canvas, catalog, onSelect) {
     if (marked && scale >= 2) {
       for (const s of selected.members) if (s !== marked) label(s, starName(s), false);
     }
+    if (local) {
+      const markedFigures = new Set();
+      for (const s of brightStars) {
+        if (s === marked || !visible(s.figure) || s.alt < 0 || (s.figure === selected && scale >= 2) ||
+            (scale < 1.5 && markedFigures.has(s.figure))) continue;
+        const previous = labels.length;
+        label(s, starName(s), false);
+        if (labels.length > previous) markedFigures.add(s.figure);
+        if (labels.length >= (small ? 7 : 14)) break;
+      }
+      return;
+    }
     if (area) {
       for (const f of area.figures) {
         if (selected !== f) label(f.main, f.title, false);
@@ -332,9 +403,9 @@ function createChart(canvas, catalog, onSelect) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const base = ctx.createRadialGradient(0, 0, 0, 0, 0, edge);
-    base.addColorStop(0, '#102540');
+    base.addColorStop(0, local ? '#10233d' : '#102540');
     base.addColorStop(.82, '#091932');
-    base.addColorStop(1, '#061528');
+    base.addColorStop(1, local ? sun.alt > -6 ? '#3f546b' : '#142f49' : '#061528');
     circle(0, 0, edge, base);
     ctx.save();
     ctx.beginPath();
@@ -406,6 +477,12 @@ function createChart(canvas, catalog, onSelect) {
     selected = entry;
     area = entry.kind === 'area' ? entry : entry.area;
     focused = star || entry.main;
+    if (local) {
+      if (!keepView && scale > 1 && focused?.alt >= 0) centerOn(focused.x, focused.y);
+      clearHover();
+      redraw();
+      return;
+    }
     if (!keepView) {
       if (area) frameSelection();
       else if (previousArea) zoom(1);
@@ -420,13 +497,35 @@ function createChart(canvas, catalog, onSelect) {
     angle = 0;
     zoom(1);
   }
+  const brightStars = [...namedStars].sort((a,b) => a.mag-b.mag);
+  function setHorizon(ms, site) {
+    clearTimeout(hazeTimer);
+    if (!!site !== local) reset();
+    local = !!site;
+    if (local) {
+      const matrix = clock.rotation(ms, site);
+      sun = clock.bodyAt('Sun', ms, site);
+      for (const s of stars.values()) clock.project(s.vector, matrix, s);
+      // Defer decorative density until the user stops moving the slider.
+      horizonFog.width = 0;
+      hazeTimer = setTimeout(() => { prepareFog(horizonFog); redraw() }, 100);
+    } else {
+      for (const s of stars.values()) {
+        s.x = s.fixedX;
+        s.y = s.fixedY;
+      }
+    }
+    clearHover();
+    redraw();
+    return sun;
+  }
   function position(event) {
     const box = canvas.getBoundingClientRect();
     return { x: event.clientX - box.left - cx, y: event.clientY - box.top - cy };
   }
   function hit({ x, y }, touch = false) {
     const d = Math.hypot(x, y);
-    if (d > edge + 7) return null;
+    if (d > edge + 7 || (local && d > radius)) return null;
     if (d > radius) {
       const { items, first, step } = indexGeometry();
       const index = (Math.round((Math.atan2(y, x) - first) / step) % items.length + items.length) % items.length;
@@ -436,7 +535,7 @@ function createChart(canvas, catalog, onSelect) {
     const hitLabel = labels.find(b => Math.abs(x - b.x) <= b.w/2 + 2 && Math.abs(y - b.y) <= b.h/2 + 1);
     let nearest = null, distance = touch ? 16 : 9;
     for (const s of namedStars) {
-      if (!visible(s.figure)) continue;
+      if (!visible(s.figure) || (local && s.alt < 0)) continue;
       const delta = Math.hypot(s.u - x, s.v - y);
       if (delta < distance && Math.hypot(s.u, s.v) <= radius) {
         nearest = s;
@@ -530,7 +629,7 @@ function createChart(canvas, catalog, onSelect) {
   });
   document.querySelector('#plus').onclick = () => {
     zoom(scale + .5);
-    if (focused) centerOn(focused.x, focused.y);
+    if (focused && (!local || focused.alt >= 0)) centerOn(focused.x, focused.y);
   };
   document.querySelector('#minus').onclick = () => zoom(scale - .5);
   document.querySelector('#reset').onclick = reset;
@@ -540,9 +639,9 @@ function createChart(canvas, catalog, onSelect) {
       redraw();
     };
   }
-  prepareFog();
+  prepareFog(fog);
   resize();
   new ResizeObserver(resize).observe(canvas);
   zoom(1);
-  return { select, reset };
+  return { select, reset, setHorizon, brightStars };
 }

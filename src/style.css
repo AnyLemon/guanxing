@@ -158,13 +158,13 @@ main {
 #options { position: absolute; bottom: calc(100% + 10px); left: 0; padding: 8px 18px }
 #options label { gap: 9px; height: 36px; cursor: pointer }
 #options input { width: 16px; height: 16px; margin: 0; accent-color: var(--gold) }
-#details, dialog {
+#details, #observing, dialog {
   background: radial-gradient(ellipse at 45% 13%, #162e42ac, transparent 47%), linear-gradient(148deg, #0d2034ed, #071527f5 70%);
   border: 1px solid #c2a47185;
   border-radius: 5px;
   box-shadow: 0 16px 52px #0003;
 }
-#details {
+#details, #observing {
   --pad: clamp(23px, 2.25vw, 36px);
   position: relative;
   margin: 24px 0 40px;
@@ -274,7 +274,7 @@ noscript { display: block; text-align: center; padding: 18px; color: var(--paper
 #library[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); margin: 7svh auto auto; max-height: 86dvh }
 body:has(dialog[open]) { overflow: hidden }
 @media (max-height: 825px) and (min-width: 861px) {
-  #details { margin: 12px 0 20px }
+  #details, #observing { margin: 12px 0 20px }
   .art { width: min(100%, 30vh); margin-top: 10px }
   #details:not([data-kind=mansion]) .art { width: min(80%, 23vh); margin: 10px auto }
   #regions button { height: 36px }
@@ -299,7 +299,7 @@ body:has(dialog[open]) { overflow: hidden }
   main { display: block; padding: 0 0 24px }
   .map { height: auto; gap: 10px; padding: 12px 0 20px }
   .stage { width: min(98vw, 63svh); aspect-ratio: 1; flex: none }
-  #details { width: min(92%, 570px); margin: 0 auto; padding-top: 20px }
+  #details, #observing { width: min(92%, 570px); margin: 0 auto; padding-top: 20px }
   .art { position: absolute; right: 16px; top: 12px; margin: 0; width: min(34%, 126px) }
   #regions { margin: -5px -4px 18px }
   #regions button { font-size: 14px; padding: 0 6px; height: 36px }
@@ -355,9 +355,95 @@ body:has(dialog[open]) { overflow: hidden }
   nav button { min-width: 32px }
   .art { top: 21px; right: 12px; width: 31% }
   .name { gap: 4px }
-  #details { --pad: 19px }
+  #details, #observing { --pad: 19px }
 }
 @media (max-width: 350px) {
   #pinyin, .brand img { display: none }
   .toolbar { gap: 1px }
+}
+
+/* The local sky uses the same frame as the atlas, with a clock and readings. */
+#observing { padding-block: 18px; font-size: 14px; color: #b3c5d5 }
+.place-row, .clock-row, .scrubber, .target-line, #coordinates, #high-stars button {
+  display: flex; align-items: center; justify-content: space-between;
+}
+#observing svg { width: 17px; color: var(--gold) }
+#set-site { font: 20px var(--serif); color: var(--paper); letter-spacing: .06em; gap: 7px }
+#zone { font: 14px Georgia, serif }
+.clock-row { margin-top: 12px }
+#set-clock { flex-direction: column; gap: 2px; align-items: start; font: 15px Georgia, serif; color: #cddef0; letter-spacing: .07em }
+#sky-time { font-size: clamp(44px, 3.5vw, 56px); line-height: 1.12; color: var(--paper); font-variant-numeric: tabular-nums }
+#now { border: 1px solid #dbba7452; padding: 0 10px; color: var(--gold); border-radius: 16px; min-height: 30px; font-size: 13px }
+#now[aria-pressed=true] { color: #8edec0; border-color: #80ebc34d; background: #80ebc30b }
+#now[aria-pressed=true]::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; box-shadow: 0 0 7px #97ebbeaa }
+.scrubber { margin: 18px -10px 9px; align-items: start }
+.scrubber > div { flex: 1 }
+.scrubber button { min-height: 28px }
+#scrub { width: 100%; margin: 0; padding: 0; height: 28px; cursor: pointer; display: block; accent-color: var(--gold) }
+.marks { display: flex; justify-content: space-between; padding: 0 3px; font: 12px Georgia, serif; color: #aebed1 }
+#sky-light { font-size: 13px; color: #e3c088; margin-top: 12px }
+#observing .rule { margin: 15px 0 }
+.target-line, #observing h3 { margin: 0; font: 16px var(--serif); letter-spacing: .09em }
+#find-star { color: var(--gold); gap: 5px; font: 13px "Microsoft YaHei", sans-serif }
+#target-info { color: var(--paper); font: clamp(23px, 1.85vw, 31px)/1.35 var(--serif); margin: 7px 0 4px; text-align: left }
+#target-info:hover, #set-site:hover, #set-clock:hover #sky-time { color: var(--gold) }
+#target-status { color: #8edec0 }
+#target-status.below { color: #f1ae96 }
+#coordinates { margin-top: 17px; font-size: 13px }
+#coordinates span { flex: 1; text-align: center }
+#coordinates span + span { border-left: 1px solid var(--rule) }
+#coordinates strong { font: 20px Georgia, serif; display: block; margin-top: 3px; color: var(--paper) }
+#high-stars { margin-top: 9px }
+#high-stars button { width: 100%; color: #dce7f3; border-top: 1px solid #8fa3b623; gap: 9px; min-height: 40px }
+#high-stars button::before { content: "✦"; color: #8fa7c3; font-size: 12px }
+#high-stars button[aria-pressed=true], #high-stars button[aria-pressed=true]::before { color: var(--gold) }
+#high-stars button span + span { margin-left: auto; font-size: 13px; color: #acc4dc; white-space: pre }
+#location { width: min(92vw, 486px) }
+#site-form { display: grid; gap: 14px; font-size: 14px; color: #c0cede }
+.form-line { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; align-items: end }
+#site-form label { min-width: 0 }
+#site-form input:not([type=checkbox]), #site-form select {
+  display: block; min-width: 0; max-width: 100%; width: 100%; padding: 0 8px; border: 1px solid #8096aa68;
+  border-radius: 4px; color: #f1e7d3; background-color: #09182b; height: 40px; margin-top: 4px;
+}
+#site-form .hint { font-size: 13px; line-height: 1.7; color: #aabdd0; margin: 0 }
+.inline-check { display: flex; gap: 9px; align-items: center; cursor: pointer }
+.inline-check input { accent-color: var(--gold); width: 16px; height: 16px; margin: 0 }
+#geo-status { color: var(--gold); margin: 0; line-height: 1.5 }
+#geo-status:empty { display: none }
+#locate { height: 40px; border: 1px solid var(--rule); border-radius: 4px; color: var(--gold); gap: 5px }
+#locate svg { width: 16px }
+button.gold-button { min-height: 42px; background: #e1bd80; border-radius: 4px; color: #152031; font-weight: 600; letter-spacing: .1em }
+button.gold-button:hover:not(:disabled) { color: #0e1926; background: #f5d59d }
+@media (max-height: 780px) and (min-width: 861px) {
+  #observing { padding-block: 13px }
+  #observing .rule { margin: 12px 0 }
+  .clock-row, #coordinates { margin-top: 8px }
+  .scrubber { margin-top: 10px }
+  #high-stars button { min-height: 35px }
+}
+@media (min-width: 861px) and (max-width: 1150px) {
+  .modes { margin-left: 26px; gap: 16px }
+  nav { gap: 10px }
+  nav .search { margin-right: 2px; width: 178px; gap: 6px }
+}
+@media (min-width: 861px) and (max-width: 990px) {
+  nav .search { width: 36px; padding: 0; border: 0; background: none }
+  nav .search span, kbd { display: none }
+}
+@media (max-width: 680px) {
+  :root { --header: 94px }
+  header { height: var(--header); flex-wrap: wrap; align-content: space-between; padding-top: 6px; margin: 0 5vw }
+  .modes { order: 3; width: 100%; justify-content: space-around; height: 43px; margin: 0 }
+  .modes button { font-size: 16px; letter-spacing: .07em }
+  .brand img { display: block; width: 32px }
+  nav { gap: 8px }
+  #browse span { display: inline }
+  #observing { padding-block: 17px }
+  #site-form { gap: 11px }
+}
+@media (max-width: 385px) {
+  .form-line { gap: 8px }
+  #site-form, #locate { font-size: 13px }
+  #site-form input:not([type=checkbox]), #site-form select { padding: 0 3px }
 }

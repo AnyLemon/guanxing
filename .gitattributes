@@ -3,3 +3,4 @@
 *.webp binary
 *.zip binary
 data/sky.js linguist-generated=true
+vendor/astronomy.browser.min.js -text linguist-vendored=true

@@ -13,7 +13,10 @@ function write(file, content) {
   total += Buffer.byteLength(content);
 }
 
-for (const file of ['src/app.js', 'src/catalog.js', 'src/chart.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md']) {
+for (const file of [
+  'src/app.js', 'src/catalog.js', 'src/chart.js', 'src/local.js', 'src/observer.js',
+  'vendor/astronomy.browser.min.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md'
+]) {
   write(file, read(file));
 }
 write('LICENSE.txt', read('LICENSE'));

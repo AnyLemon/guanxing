@@ -10,6 +10,10 @@ Copyright (c) 2026 Guanxing contributors
 
 山水夜幕 `night.png`、四象图集 `guardians.png` 和三垣与其他星官图集 `enclosures.png` 使用 OpenAI 图像生成工具制作。源码保留原始 PNG 和生成记录。构建发布版本时，脚本将插画转换为 WebP。转换格式或内嵌到网页均不改变插画的授权范围。
 
+## 天文计算
+
+`vendor/astronomy.browser.min.js` 来自 [Astronomy Engine 2.1.19](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js)，Copyright (c) 2019–2023 Don Cross，采用 MIT 许可。随附的原始浏览器文件及离线内嵌副本均保留完整版权与许可声明。该库的版权归原作者所有。
+
 ## 星表与星官数据
 
 `data/sky.js` 及其内嵌副本采用 [CC BY-SA 4.0 署名－相同方式共享](https://creativecommons.org/licenses/by-sa/4.0/)，不适用项目的 MIT 许可。

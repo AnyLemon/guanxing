@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const icons = {
+  pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
   external: '<path d="M7 17 19 5M8 5h11v11"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5.3 5.3"/>',
   book: '<path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14"/>',
@@ -52,7 +53,9 @@ paintDusk();
 window.addEventListener('resize', paintDusk);
 
 const catalog = createCatalog(SKY, LORE, ATLAS);
-const chart = createChart($('sky'), catalog, choose);
+const skyClock = createObserverTools(Astronomy);
+const chart = createChart($('sky'), catalog, choose, skyClock);
+const localSky = createLocalSky({ $, chart, clock: skyClock, notify, showEntry: choose, openLibrary });
 let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
 let onlySaved = false, browseAtlas = false, messageTimer;
 const storageKey = 'guanxing.favorites.v1';
@@ -140,6 +143,10 @@ function showFigure(entry, star) {
 }
 
 function choose(entry, star = null, keepView = false) {
+  if (localSky.active) {
+    if (entry.kind !== 'area') return localSky.select(star || entry.main, keepView);
+    localSky.close();
+  }
   selected = entry;
   const isMansion = entry.kind === 'mansion';
   const overview = entry.kind === 'area';
@@ -169,14 +176,15 @@ function choose(entry, star = null, keepView = false) {
   chart.select(entry, star, keepView);
 }
 function stepBy(delta) {
+  if (localSky.active) return $(delta < 0 ? 'earlier' : 'later').click();
   const items = selected.kind === 'mansion' ? catalog.mansions : lastArea.figures;
   const index = selected.kind === 'area' ? (delta < 0 ? 0 : -1) : selected.index;
   choose(items[(index + delta + items.length) % items.length]);
 }
 $('prev').onclick = () => stepBy(-1);
 $('next').onclick = () => stepBy(1);
-$('mansions').onclick = () => choose(lastMansion);
-$('enclosures').onclick = () => choose(lastArea);
+$('mansions').onclick = () => { localSky.close(); choose(lastMansion) };
+$('enclosures').onclick = () => { localSky.close(); choose(lastArea) };
 $('explore').onclick = () => {
   choose(catalog.byId.get(lastArea.start));
   $('next').focus({ preventScroll: true });
@@ -205,7 +213,8 @@ function resultButton({entry, star}) {
     small.textContent = stellar ? stellar.name : entry.theme;
   }
   button.append(small);
-  button.setAttribute('aria-current', entry === selected && (!star || currentStar === star));
+  const target = localSky.active ? localSky.target : currentStar;
+  button.setAttribute('aria-current', entry === (localSky.active ? target.figure : selected) && (!star || target === star));
   button.onclick = () => { $('library').close(); choose(entry, star) };
   return button;
 }
@@ -259,7 +268,7 @@ function filterLibrary() {
 }
 function openLibrary(search) {
   onlySaved = false;
-  browseAtlas = selected.kind !== 'mansion';
+  browseAtlas = (localSky.active ? localSky.target.figure : selected).kind !== 'mansion';
   $('query').value = '';
   filterLibrary();
   $('library').showModal();
@@ -296,7 +305,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
 }
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select, input[type=range]') || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && !$('options').hidden) {
     toggleLayers(false);
     $('layers').focus();

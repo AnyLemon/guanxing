@@ -108,6 +108,68 @@ async function checkFavorites(page) {
   assert.deepEqual(keys, ['角', '心', '紫微垣']);
 }
 
+async function checkLocalSky(page) {
+  await page.click('#local-sky');
+  assert.equal(await page.textContent('#place'), '北京');
+  assert.equal(await page.getAttribute('#now', 'aria-pressed'), 'true');
+  assert.equal(await page.textContent('#grid-label'), '地平网格');
+  assert.equal(await page.locator('#high-stars button').count(), 3);
+  await page.click('#set-clock');
+  await page.fill('#day', '2026-12-31');
+  await page.fill('#wall-time', '23:45');
+  await page.click('#apply-site');
+  await page.click('#later');
+  assert.equal(await page.textContent('#sky-date'), '2027 / 01 / 01');
+  assert.equal(await page.textContent('#sky-time'), '00:45');
+  assert.equal(await page.getAttribute('#now', 'aria-pressed'), 'false');
+  assert.match(await page.textContent('#sky-light'), /夜间/);
+  await page.click('#earlier');
+  assert.equal(await page.textContent('#sky-date'), '2026 / 12 / 31');
+  await page.focus('#scrub');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.textContent('#sky-time'), '23:46');
+  await page.click('#find-star');
+  await page.fill('#query','北极星');
+  await page.keyboard.press('Enter');
+  assert.match(await page.textContent('#target-name'), /勾陈一/);
+  assert.equal(await page.textContent('#target-status'), '北方 · 地平线上');
+  assert.ok(Math.abs(parseFloat(await page.textContent('#altitude')) - 39.9) < 1);
+  await page.click('#set-site');
+  await page.fill('#latitude','-33.87');
+  await page.fill('#longitude','151.21');
+  await page.selectOption('#offset','660');
+  assert.equal(await page.inputValue('#wall-time'), '02:46');
+  await page.click('#apply-site');
+  assert.match(await page.textContent('#target-status'), /地平线下/);
+  assert.ok(Math.abs(parseFloat(await page.textContent('#altitude')) + 33.87) < 1);
+  assert.equal(await page.evaluate(() => localStorage.getItem('guanxing.site.v1')), null);
+  await page.click('#set-site');
+  await page.selectOption('#city', {label:'上海'});
+  await page.check('#remember-site');
+  await page.keyboard.press('Escape');
+  await page.click('#set-site');
+  assert.equal(await page.isChecked('#remember-site'), false, '取消设置不能改变存储偏好');
+  await page.selectOption('#city', {label:'广州'});
+  await page.check('#remember-site');
+  await page.fill('#wall-time','12:00');
+  await page.click('#apply-site');
+  assert.match(await page.textContent('#sky-light'), /白昼/);
+  await page.click('#target-info');
+  assert.equal(await page.textContent('#title'), '勾陈');
+  assert.equal(await page.textContent('#grid-label'), '赤道网格');
+  await page.reload();
+  await page.click('#local-sky');
+  assert.equal(await page.textContent('#place'), '广州');
+  await page.click('#set-site');
+  await page.uncheck('#remember-site');
+  await page.click('#apply-site');
+  assert.equal(await page.evaluate(() => localStorage.getItem('guanxing.site.v1')), null);
+  await page.click('#now');
+  assert.equal(await page.getAttribute('#now', 'aria-pressed'), 'true');
+  await page.click('#mansions');
+  assert.equal(await page.textContent('#zoom'), '1.0×');
+}
+
 async function check(browser, file) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(8000);
@@ -189,6 +251,7 @@ async function check(browser, file) {
   assert(await page.isHidden('#library'));
   await checkAtlas(page);
   await checkFavorites(page);
+  await checkLocalSky(page);
   await page.click('#search');
   await page.fill('#query', '天市右垣');
   await page.keyboard.press('Enter');
@@ -249,6 +312,19 @@ async function checkTouch(browser) {
   await page.tap('#saved');
   assert.equal(await page.locator('#matches button').count(), 1);
   await page.tap('#matches button');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'geolocation', { value: {
+      getCurrentPosition: (ok, fail) => fail({ code:1 })
+    }});
+  });
+  await page.tap('#local-sky');
+  await page.tap('#set-site');
+  await page.tap('#locate');
+  assert.match(await page.textContent('#geo-status'), /手动/);
+  await page.selectOption('#city',{label:'成都'});
+  await page.tap('#apply-site');
+  assert.equal(await page.textContent('#place'), '成都');
+  await page.tap('#mansions');
   // Reproduce a collapsed and restored canvas, e.g. during a viewport change.
   await page.evaluate(async () => {
     const stage = document.querySelector('.stage');
@@ -271,7 +347,7 @@ async function checkPages(browser) {
   assert.deepEqual(files.sort(), [
     'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
-    'data/atlas.js', 'data/lore.js', 'data/sky.js'
+    'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
   const page = await browser.newPage();
   const base = 'https://example.invalid/guanxing/';
@@ -293,6 +369,8 @@ async function checkPages(browser) {
   await page.click('#enclosures');
   assert.equal(await page.textContent('#title'), '紫微垣');
   await checkArt(page, '#art');
+  await page.click('#local-sky');
+  assert.equal(await page.textContent('#place'), '北京');
   assert.deepEqual(errors, []);
   await page.close();
   console.log('Pages 子目录资源验证通过');
