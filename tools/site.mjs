@@ -13,13 +13,13 @@ function write(file, content) {
   total += Buffer.byteLength(content);
 }
 
-for (const file of ['src/app.js', 'src/chart.js', 'data/lore.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md']) {
+for (const file of ['src/app.js', 'src/catalog.js', 'src/chart.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md']) {
   write(file, read(file));
 }
 write('LICENSE.txt', read('LICENSE'));
 write('index.html', read('index.html').toString().replace('href="LICENSE"', 'href="LICENSE.txt"'));
 let css = read('src/style.css').toString();
-for (const name of ['night', 'guardians']) {
+for (const name of ['night', 'guardians', 'enclosures']) {
   const src = 'assets/' + name + '.png';
   const dest = 'assets/' + name + '.webp';
   const image = await sharp(read(src)).webp({ quality: 94, effort: 5, smartSubsample: true }).toBuffer();

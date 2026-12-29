@@ -16,15 +16,18 @@
 
 [Stellarium 中国星官资料](https://github.com/Stellarium/stellarium/blob/34a7dcd829a1ad9bc92729368b6e5674b4cddd5b/skycultures/chinese/description.md) 由 Karrie Berglund（Digitalis Education Solutions, Inc.）初建，Sun Shuwei 增补，参考香港太空馆星图、伊世同《中西对照恒星图表 1950.0》等资料。本项目仅提取该目录 [index.json](https://github.com/Stellarium/stellarium/blob/34a7dcd829a1ad9bc92729368b6e5674b4cddd5b/skycultures/chinese/index.json) 的部分数据，依据同版本[中国星官许可声明](https://github.com/Stellarium/stellarium/blob/34a7dcd829a1ad9bc92729368b6e5674b4cddd5b/skycultures/chinese/description.md#license)按 CC BY-SA 4.0 分发。
 
-- `SKY.lines` 收录二十八宿的同名星官，`SKY.extra` 收录北斗、织女等 15 组参考星官。每段折线拆分为相邻两颗恒星的 HIP 编号对。
-- `SKY.names` 收录 256 个连线端点的中文星名，原始星表中存疑的对应关系保留问号。
+- `SKY.lines` 收录二十八宿的同名星官，`SKY.extra` 按 [atlas.js](atlas.js) 的目录收录北斗、织女等 32 个星官。折线拆成相邻两星的 HIP 编号对，分别得到 140 段和 127 段。
+- `SKY.singles` 记录大角、天狼和北落师门的 HIP 编号。原文件用两个相同的编号表示单星。本图保留星点，将对应的连线数组设为空。
+- `SKY.names` 记录 319 个连线端点和上述 3 颗单星，共 322 颗。取 `common_names` 的第一个中文名，保留存疑的问号。
+- `SKY.aliases` 从后续中文名提取 64 条别名记录，不收录带「增」的另一套编号。多个对象共用同一别名时，搜索结果按视星等从小到大排列。应用还接受「牛郎星」「织女星」「瑶光」等常用写法。
+- `SKY.readings` 取 32 个星官的 `common_name.pronounce`，用于显示和搜索拼音。
 - `SKY.anchors` 按 Stellarium 的 `lunar_system.defining_stars` 记录各宿第一星的 HIP 编号。各时期距星选用有别。
 
 连线数量和所绘星数只反映本版图样。毕宿含附耳，井宿含钺，轸宿含长沙、左辖和右辖。翼宿按源文件绘出可对应的 18 颗星，未补绘古籍记载中缺乏对应的其余星。
 
 ## 图鉴中的代表星
 
-`data/lore.js` 的导览文案归入项目文档。每宿选一颗代表星，`star` 和 `hip` 分别与 `SKY.names` 中的中文名和 HIP 编号对应，`modern` 记录该星所属的现代星座。页面显示的视星等从 `SKY.stars` 读取。复用这些对应关系时请保留上述数据出处。文献和星名的交叉核对记录见 [LORE.md](LORE.md)。
+每宿在 `data/lore.js` 中选一颗代表星，`star` 和 `hip` 分别与 `SKY.names` 中的中文名和 HIP 编号对应，`modern` 记录该星所属的现代星座。其余 32 个星官默认选取本图中视星等最小的成员。切换恒星时，卡片从 `SKY.stars` 读取当前星的视星等。复用这些对应关系时请保留上述数据出处。文献和星名核对记录见[二十八宿导览](LORE.md)及[三垣与其他星官](../docs/ATLAS.md)。
 
 ## 重新生成
 

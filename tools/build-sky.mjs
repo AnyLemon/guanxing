@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 
 function input(path, sha256) {
   const bytes = readFileSync(path);
@@ -15,20 +16,42 @@ assert(chinesePath, '用法：node tools/build-sky.mjs hygdata_v41.csv index.jso
 const hyg = input(hygPath, 'd9f69fd86bbf90a4e4d52b4c5c53eacfa6dfc0bfdef85bfd94f095e0bebe4ebd');
 const chinese = JSON.parse(input(chinesePath, 'f81e5d65a5b1c2e48d93fe30e2c4d0d1507352a0cd50ca6cbd209b65008b2674'));
 const mansions = [...'角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸'];
-const guides = '北斗 北极 五帝座 五车 织女 河鼓 天津 太微左垣 太微右垣 紫微左垣 紫微右垣 天市左垣 天市右垣 王良 文昌'.split(' ');
+const window = {};
+runInNewContext(readFileSync(new URL('../data/atlas.js', import.meta.url), 'utf8'), {window});
+const guides = window.ATLAS.flatMap(group => group.figures.map(f => f.name));
+assert.equal(new Set(guides).size, guides.length, '星官目录中有重复名称');
 const names = {};
+const aliases = {};
+const objects = new Map();
+const singles = {};
+const readings = {};
 
 function segments(name) {
   const match = chinese.constellations.find(c => c.common_name.native === name);
   assert(match?.lines.length, '缺少星官 ' + name);
-  return match.lines.flatMap(path => {
+  if (guides.includes(name)) readings[name] = match.common_name.pronounce;
+  const lines = match.lines.flatMap(path => {
     for (const hip of path) {
-      const starName = chinese.common_names['HIP ' + hip]?.[0].native;
+      const labels = chinese.common_names['HIP ' + hip] || [];
+      const starName = labels[0]?.native;
       assert(starName, '缺少星名 ' + hip);
+      assert(!objects.has(hip) || objects.get(hip) === name, '星官间存在共用端点 ' + hip);
+      objects.set(hip, name);
       names[hip] = starName;
+      // An alternate numbered "增" star can refer to a different historical
+      // identification. Use only traditional unnumbered aliases for search.
+      const other = labels.slice(1).map(s => s.native).filter(name => name && !name.includes('增'));
+      if (other.length) aliases[hip] = other;
     }
-    return path.slice(1).map((end, i) => [path[i], end]);
+    return path.slice(1).map((end, i) => [path[i], end]).filter(([a,b]) => a !== b);
   });
+  // Stellarium uses [HIP, HIP] for a one-star asterism. Keep its position
+  // without emitting a spurious zero-length line.
+  if (!lines.length) {
+    assert.equal(new Set(match.lines.flat()).size, 1);
+    singles[name] = match.lines[0][0];
+  }
+  return lines;
 }
 
 const lines = Object.fromEntries(mansions.map(name => [name, segments(name + '宿')]));
@@ -62,6 +85,6 @@ const header = `// CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 // and Stellarium Chinese sky culture (Karrie Berglund, Sun Shuwei).
 // Sources and changes: data/SOURCES.md. Regenerate with tools/build-sky.mjs.
 `;
-const data = { stars, lines, extra, anchors, names };
+const data = { stars, lines, extra, singles, readings, anchors, names, aliases };
 writeFileSync(new URL('../data/sky.js', import.meta.url), header + 'window.SKY=' + JSON.stringify(data) + ';\n');
-console.log(stars.length, '颗恒星，', Object.keys(names).length, '个连线端点');
+console.log(stars.length, '颗恒星，', Object.keys(names).length, '颗具名星，', guides.length, '个扩展星官');

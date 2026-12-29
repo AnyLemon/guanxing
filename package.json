@@ -1,9 +1,9 @@
 {
   "name": "guanxing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "repository": "github:AnyLemon/guanxing",
-  "description": "观星 · 可离线运行的中国传统二十八宿交互星图",
+  "description": "观星 · 可离线运行的中国传统三垣二十八宿交互星图",
   "license": "MIT",
   "engines": {
     "node": ">=22"

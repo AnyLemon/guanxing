@@ -5,6 +5,109 @@ const { readFileSync, readdirSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
+async function checkArt(page, ...selectors) {
+  await page.evaluate(async selectors => {
+    for (const selector of selectors) {
+      const source = getComputedStyle(document.querySelector(selector)).backgroundImage;
+      if (!source.startsWith('url("')) throw new Error('缺少插画 ' + selector);
+      const image = new Image();
+      image.src = source.slice(5, -2);
+      await image.decode();
+    }
+  }, selectors);
+}
+
+async function checkAtlas(page) {
+  const title = () => page.textContent('#title');
+  await page.click('#enclosures');
+  assert.equal(await title(), '紫微垣');
+  assert.equal(await page.getAttribute('#enclosures', 'aria-pressed'), 'true');
+  assert(await page.isHidden('#facts'));
+  assert.notEqual(await page.textContent('#zoom'), '1.0×');
+  await checkArt(page, '#art');
+  const areas = await page.evaluate(() => window.ATLAS);
+  const { x, y, width, height } = await page.locator('#sky').boundingBox();
+  const cx = x + width / 2, cy = y + height / 2, r = Math.min(width, height) / 2 - 58;
+  for (const [group, area] of areas.entries()) {
+    const tab = page.locator('#regions button').nth(group);
+    await tab.click();
+    assert.equal(await title(), area.name);
+    assert.equal(await page.textContent('#source span'), area.source);
+    const href = await page.getAttribute('#source', 'href');
+    assert(href.endsWith(area.link === 'seasons' ? 'starry-sky-of-the-four-seasons.html' : '#' + area.link));
+    assert.equal(await page.textContent('#note'), area.note.replace(/[\[\]]/g, ''));
+    const names = await page.locator('#note button').allTextContents();
+    for (const name of names) {
+      await page.getByRole('button', {name, exact: true}).click();
+      assert((await page.textContent('#star option:checked')).includes(name));
+      await tab.click();
+    }
+    await page.click('#explore');
+    assert.equal(await title(), area.start);
+    assert(await page.isVisible('#facts'));
+    for (const [i, item] of area.figures.entries()) {
+      const a = -Math.PI / 2 + (i + .5) * Math.PI / 4;
+      await page.mouse.click(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      assert.equal(await title(), item.name, '外圈选中 ' + item.name);
+      assert.equal(await page.textContent('#number'), String(i + 1).padStart(2, '0'));
+      assert.equal(await page.inputValue('#star'), await page.textContent('#modern'));
+      const count = await page.locator('#star option').count();
+      assert.equal(await page.isDisabled('#star'), count === 1);
+      assert.equal(await page.textContent('#order'), count + ' 星');
+    }
+    await page.click('#next');
+    assert.equal(await title(), area.figures[0].name);
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await title(), area.figures.at(-1).name);
+  }
+  await page.click('#browse');
+  assert.equal(await page.locator('#matches section button').count(), 32);
+  assert.equal(await page.locator('#matches .group-link').count(), 4);
+  await page.click('#book-mansions');
+  assert.equal(await page.locator('#matches section button').count(), 28);
+  await page.click('#book-enclosures');
+  await page.locator('#matches .group-link').first().click();
+  await page.click('#explore');
+  await page.selectOption('#star', '54061');
+  assert.equal(await title(), '北斗');
+  assert.equal(await page.textContent('#modern'), '54061');
+  assert.equal(await page.textContent('#mag'), '1.81 等');
+  await page.click('#mansions');
+  assert.equal(await title(), '参宿');
+  assert.equal(await page.textContent('#zoom'), '1.0×');
+  await page.click('#search');
+  await page.fill('#query', 'HIP 66249');
+  await page.keyboard.press('Enter');
+  assert.equal(await title(), '角宿');
+  assert.equal(await page.inputValue('#star'), '66249');
+  assert.equal(await page.textContent('#identifier'), 'HIP 编号');
+  await page.selectOption('#star', '65474');
+  assert.equal(await page.textContent('#modern'), '室女座');
+}
+
+async function checkFavorites(page) {
+  // Simulate an older installation in the same file, including a stale key.
+  await page.evaluate(() => localStorage.setItem('guanxing.favorites.v1', JSON.stringify(['角', '心', '过期'])));
+  await page.reload();
+  assert.equal(await page.getAttribute('#fav', 'aria-pressed'), 'true');
+  await page.click('#enclosures');
+  await page.click('#fav');
+  await page.click('#explore');
+  await page.click('#fav');
+  await page.reload();
+  await page.click('#browse');
+  await page.click('#saved');
+  assert.equal(await page.locator('#matches button').count(), 4);
+  await page.fill('#query', '天枢');
+  assert.equal(await page.locator('#matches button').count(), 1);
+  await page.click('#matches button');
+  assert.equal(await page.textContent('#title'), '北斗');
+  assert.equal(await page.inputValue('#star'), '54061');
+  await page.click('#fav');
+  const keys = await page.evaluate(() => JSON.parse(localStorage.getItem('guanxing.favorites.v1')));
+  assert.deepEqual(keys, ['角', '心', '紫微垣']);
+}
+
 async function check(browser, file) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(8000);
@@ -22,17 +125,7 @@ async function check(browser, file) {
   await page.goto(url);
   const title = () => page.textContent('#title');
   assert.equal(await title(), '角宿');
-  const artReady = await page.evaluate(async () => {
-    for (const selector of ['body', '#art']) {
-      const source = getComputedStyle(document.querySelector(selector)).backgroundImage;
-      if (!source.startsWith('url("')) return false;
-      const image = new Image();
-      image.src = source.slice(5, -2);
-      await image.decode();
-    }
-    return true;
-  });
-  assert(artReady, '山水和四象应能离线加载');
+  await checkArt(page, 'body', '#art');
   const bibliography = readFileSync(resolve(__dirname, '../data/LORE.md'), 'utf8');
   const sources = Array.from(bibliography.matchAll(/\]\((https:\/\/[^)]+)\)/g), match => match[1]);
   const references = await page.locator('#references a').evaluateAll(links => links.map(a => a.getAttribute('href')));
@@ -81,7 +174,8 @@ async function check(browser, file) {
   await page.click('#search');
   for (const [query, name] of [
     ['牛郎星', '河鼓二'], ['织女星', '织女一'], ['HIP 91262', '织女一'],
-    ['HIP 66249', '角宿二'], ['翼宿十一', '翼宿十一?'], ['jiao xiu', '角宿']
+    ['HIP 66249', '角宿二'], ['翼宿十一', '翼宿十一?'], ['jiao xiu', '角宿'],
+    ['北极星', '勾陈一'], ['zi wei yuan', '紫微垣'], ['天狼星', '天狼']
   ]) {
     await page.fill('#query', query);
     assert.equal(await page.locator('#matches button').count(), 1, query);
@@ -89,15 +183,84 @@ async function check(browser, file) {
   }
   await page.fill('#query', '北斗七星');
   assert.equal(await page.locator('#matches button').count(), 7);
+  await page.fill('#query', '天枢');
+  assert.equal(await page.locator('#matches button').count(), 2);
   await page.keyboard.press('Escape');
+  assert(await page.isHidden('#library'));
+  await checkAtlas(page);
+  await checkFavorites(page);
+  await page.click('#search');
+  await page.fill('#query', '天市右垣');
+  await page.keyboard.press('Enter');
   for (const width of [320, 360, 390, 430, 768, 864, 1024, 1280, 1536, 1920]) {
     await page.setViewportSize({ width, height: 844 });
     assert(await page.getByRole('button', { name: '星宿图鉴' }).isVisible(), width + 'px 图鉴入口');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + 'px 横向溢出');
+    const fav = await page.locator('#fav').boundingBox();
+    const art = await page.locator('#art').boundingBox();
+    assert(fav.x + fav.width <= art.x || fav.y >= art.y + art.height, width + 'px 书签与插画重叠');
   }
   assert.deepEqual(errors, []);
   console.log(file, '离线浏览验证通过');
   await page.close();
+}
+
+async function checkTouch(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3
+  });
+  await page.context().setOffline(true);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Storage unavailable', 'SecurityError') }
+  }));
+  await page.goto(pathToFileURL(resolve(__dirname, '../dist/观星-离线版.html')).href);
+  await page.tap('#enclosures');
+  await page.tap('#reset');
+  const { x, y, width, height } = await page.locator('#sky').boundingBox();
+  const cx = x + width/2, cy = y + height/2;
+  // Chromium's touch input supports two contacts. A pinch must not also
+  // select a star when the contacts lift.
+  const cdp = await page.context().newCDPSession(page);
+  const pinch = (type, d) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: d ? [{ x: cx-d, y: cy, id: 1 }, { x: cx+d, y: cy, id: 2 }] : []
+  });
+  await pinch('touchStart', 28);
+  await pinch('touchMove', 42);
+  await pinch('touchMove', 64);
+  await pinch('touchEnd');
+  assert.notEqual(await page.textContent('#zoom'), '1.0×');
+  assert.equal(await page.textContent('#title'), '紫微垣');
+  await page.tap('#reset');
+  const a = -Math.PI/2 + 4.5 * Math.PI/4, r = height/2 - 40;
+  await page.touchscreen.tap(cx + r * Math.cos(a), cy + r * Math.sin(a));
+  assert.equal(await page.textContent('#title'), '北斗');
+  const point = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    const star = catalog.stars.get(54061);
+    return [star.u, star.v];
+  });
+  await page.touchscreen.tap(cx + point[0], cy + point[1]);
+  assert.equal(await page.inputValue('#star'), '54061');
+  await page.tap('#fav');
+  assert.match(await page.textContent('#notice'), /仅在本次/);
+  await page.tap('#browse');
+  await page.tap('#saved');
+  assert.equal(await page.locator('#matches button').count(), 1);
+  await page.tap('#matches button');
+  // Reproduce a collapsed and restored canvas, e.g. during a viewport change.
+  await page.evaluate(async () => {
+    const stage = document.querySelector('.stage');
+    for (const state of [true, false]) {
+      stage.hidden = state;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('触屏、缩放与禁用存储验证通过');
 }
 
 // Simulate a Pages project under /guanxing/ using only files from dist/site/.
@@ -106,8 +269,9 @@ async function checkPages(browser) {
   const files = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(e => !e.isDirectory()).map(e => relative(root, resolve(e.parentPath, e.name)).replaceAll('\\','/'));
   assert.deepEqual(files.sort(), [
-    'src/app.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
-    'assets/guardians.webp', 'assets/mark.svg', 'assets/night.webp', 'data/lore.js', 'data/sky.js'
+    'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
+    'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
+    'data/atlas.js', 'data/lore.js', 'data/sky.js'
   ].sort(), '请检查发布目录中的文件');
   const page = await browser.newPage();
   const base = 'https://example.invalid/guanxing/';
@@ -126,6 +290,9 @@ async function checkPages(browser) {
   assert.equal(await page.textContent('#title'), '角宿');
   await page.click('#next');
   assert.equal(await page.textContent('#title'), '亢宿');
+  await page.click('#enclosures');
+  assert.equal(await page.textContent('#title'), '紫微垣');
+  await checkArt(page, '#art');
   assert.deepEqual(errors, []);
   await page.close();
   console.log('Pages 子目录资源验证通过');
@@ -135,6 +302,7 @@ async function checkPages(browser) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
     for (const file of ['index.html', 'dist/site/index.html', 'dist/观星-离线版.html']) await check(browser, file);
+    await checkTouch(browser);
     await checkPages(browser);
   } finally {
     await browser.close();

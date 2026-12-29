@@ -25,7 +25,7 @@ header, .brand, nav, button, .toolbar, .name, .eyebrow, dt, dl div, .pager, .dia
   display: flex;
   align-items: center;
 }
-button, input { font: inherit; color: inherit }
+button, input, select { font: inherit; color: inherit }
 button {
   background: transparent;
   border: 0;
@@ -39,7 +39,7 @@ button {
 }
 button:disabled { cursor: default; opacity: .38 }
 button:hover:not(:disabled), button[aria-pressed="true"], button[aria-expanded="true"], a { color: #ffdb99 }
-button:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
+button:focus-visible, input:focus-visible, canvas:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px }
 i[data-icon] { display: inline-flex; flex-shrink: 0 }
 svg { width: 20px; height: 20px }
 [hidden] { display: none !important }
@@ -64,7 +64,29 @@ header::after { right: 0 }
 .brand { gap: 14px; color: var(--paper) }
 .brand img { width: 46px }
 h1 { font: 600 34px/1 var(--brush); letter-spacing: .16em }
-.brand span { font: 16px var(--serif); letter-spacing: .22em; border-left: 1px solid var(--rule); padding-left: 21px; color: #dac6a1 }
+.modes, #book-modes, #regions { display: flex; align-items: center }
+.modes { align-self: stretch; margin: 0 auto 0 clamp(36px, 5vw, 90px); gap: clamp(22px, 3vw, 54px) }
+.modes button, #book-modes button { position: relative; height: 100%; color: #abbcd0; font: 17px var(--serif); letter-spacing: .13em }
+.modes button[aria-pressed=true], #book-modes button[aria-pressed=true] { color: var(--paper) }
+.modes button[aria-pressed=true]::before, #book-modes button[aria-pressed=true]::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold) 25% 75%, transparent);
+}
+.modes button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  width: 7px; height: 7px;
+  bottom: -3px;
+  left: calc(50% - 4px);
+  background: var(--gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px #fdc36690;
+}
 nav { gap: 15px }
 nav button { letter-spacing: .07em }
 nav b { margin: 0 4px }
@@ -172,6 +194,22 @@ main {
   background-repeat: no-repeat;
   mix-blend-mode: screen;
 }
+#regions { justify-content: space-between; margin: 12px -4px 0; border-bottom: 1px solid var(--rule) }
+#regions button { font: 15px var(--serif); padding: 0 3px; color: #b8c6d5; height: 42px; border-bottom: 2px solid transparent }
+#regions button[aria-pressed=true] { color: var(--accent); border-bottom-color: var(--accent) }
+#regions button:hover { color: var(--paper) }
+#details:not([data-kind=mansion]) .art { background-image: url("../assets/enclosures.png"); width: min(90%, 28vh); margin: 15px auto 12px }
+#details:not([data-kind=mansion]) .eyebrow { letter-spacing: .08em }
+#details:not([data-kind=mansion]) #description { min-height: 0 }
+#details:not([data-kind=mansion]) .name { gap: 9px }
+#details:not([data-kind=mansion]) .name h2.long { font-size: clamp(29px, 2.5vw, 38px); white-space: nowrap }
+.name h2.long + #pinyin { font-size: 15px; letter-spacing: .02em; margin-bottom: 5px; line-height: 1.1 }
+#source { display: inline-flex; gap: 6px; align-items: center; color: var(--gold); font: 15px var(--serif); text-decoration: none }
+#source:hover { text-decoration: underline }
+#source svg { width: 16px; height: 16px }
+#note { font-size: 14px; line-height: 1.85; margin-top: 4px; color: #b8c6d4; text-align: justify }
+#note button { display: inline; min-width: 1.35em; min-height: 0; color: var(--accent); text-decoration: underline dotted; text-underline-offset: 4px }
+#note button:hover { text-decoration-style: solid }
 .eyebrow {
   font: 15px/1.4 var(--serif);
   letter-spacing: .16em;
@@ -193,11 +231,19 @@ dl div, .pager, .dialog-head { justify-content: space-between }
 dt { letter-spacing: .07em; gap: 11px; color: #a2b3c5 }
 dt svg { width: 17px; height: 17px; color: #dbbe86 }
 dd { color: #f0e4cb; letter-spacing: .07em }
+#star {
+  height: 30px; padding: 0 3px; margin-right: -5px; max-width: 100%;
+  cursor: pointer; text-align: right; color: #f0e4cb; border-radius: 3px;
+  border: 1px solid #e6c18452; background-color: #0b1c30;
+}
+#star:disabled { appearance: none; opacity: 1; border-color: transparent; background: transparent; cursor: default }
+#star:hover:enabled { border-color: var(--gold) }
 .pager { margin: 22px 0 0; padding: 13px 0 16px; border-top: 1px solid var(--rule) }
-.pager button { color: var(--gold); font-size: 14px; letter-spacing: .04em; gap: 5px }
+.pager button { color: var(--gold); font-size: 14px; letter-spacing: .04em; gap: 5px; white-space: nowrap }
 .pager button:first-child { margin-left: -5px }
 .pager button:last-child { margin-right: -5px }
-.pager span { color: #93a4b4; font: 15px Georgia, serif; letter-spacing: .06em; word-spacing: .16em }
+.pager > span { color: #93a4b4; font: 15px Georgia, serif; letter-spacing: .06em; word-spacing: .16em }
+#count { font: 14px var(--serif); color: #abbdd1; letter-spacing: .04em }
 .pager strong { font-weight: 400; color: var(--paper) }
 dialog { width: min(92vw, 640px); padding: 24px 30px 30px; color: inherit; max-height: 86svh; background-color: #081525; scrollbar-color: #756349 #0a1b2a }
 dialog::backdrop { background: #020711b8; backdrop-filter: blur(6px) }
@@ -209,18 +255,30 @@ dialog p { font-size: 14px; color: #c8d3de; margin: .5em 0; line-height: 1.95 }
 .license summary { cursor: pointer }
 .license pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: #c8d3de }
 noscript { display: block; text-align: center; padding: 18px; color: var(--paper) }
+#book-modes { gap: 20px; border-bottom: 1px solid var(--rule); margin-top: 14px; height: 38px }
+#book-modes button { font-size: 15px; letter-spacing: .08em }
 .filter { gap: 16px }
 .filter label { flex: 1; min-width: 0 }
 .filter input { border: 0; min-width: 0; width: 100%; background: transparent; outline: 0; color: var(--paper) }
-#matches { min-height: 115px; margin-top: 16px }
+#matches { grid-row: 4; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; margin: 12px -7px -5px -4px; padding: 4px 7px 5px 4px }
 #matches section { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px }
 #matches h3 { color: var(--accent); font-size: 15px }
 #matches button { flex-direction: column; gap: 1px; font-family: var(--serif); background: #ffffff06; padding: 9px 2px; border-radius: 3px; border: 1px solid #ffffff14 }
 #matches small { font: 11px/1.6 "Microsoft YaHei", sans-serif; color: #9caebb }
 #matches button[aria-current="true"], #matches button:hover { border-color: var(--accent); color: var(--accent) }
+#matches section.wide { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+#matches .group-link { flex-direction: row; gap: 4px; margin: 9px 0 4px; background: none; border: none; color: var(--accent); letter-spacing: .06em }
+#matches .group-link svg { width: 15px; height: 15px }
+#matches .group-link:hover { text-decoration: underline }
+#matches > :first-child { margin-top: 0 }
+#library[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); margin: 7svh auto auto; max-height: 86dvh }
+body:has(dialog[open]) { overflow: hidden }
 @media (max-height: 825px) and (min-width: 861px) {
   #details { margin: 12px 0 20px }
   .art { width: min(100%, 30vh); margin-top: 10px }
+  #details:not([data-kind=mansion]) .art { width: min(80%, 23vh); margin: 10px auto }
+  #regions button { height: 36px }
+  #note { font-size: 13px; line-height: 1.75 }
   .name { margin: 8px 0 }
   .name h2 { font-size: 40px }
   #description { min-height: 7.2em; font-size: 14px; line-height: 1.8 }
@@ -230,7 +288,8 @@ noscript { display: block; text-align: center; padding: 18px; color: var(--paper
 }
 @media (max-width: 1060px) {
   main { padding: 0 3vw; gap: 2vw }
-  .brand span { display: none }
+  .modes { gap: 19px; margin-left: 28px }
+  .modes button { letter-spacing: .08em; font-size: 16px }
   nav { gap: 11px }
 }
 @media (max-width: 860px) {
@@ -241,7 +300,19 @@ noscript { display: block; text-align: center; padding: 18px; color: var(--paper
   .map { height: auto; gap: 10px; padding: 12px 0 20px }
   .stage { width: min(98vw, 63svh); aspect-ratio: 1; flex: none }
   #details { width: min(92%, 570px); margin: 0 auto; padding-top: 20px }
-  .art { position: absolute; right: 16px; top: 12px; margin: 0; width: min(35%, 150px) }
+  .art { position: absolute; right: 16px; top: 12px; margin: 0; width: min(34%, 126px) }
+  #regions { margin: -5px -4px 18px }
+  #regions button { font-size: 14px; padding: 0 6px; height: 36px }
+  #details:not([data-kind=mansion]) .art { top: 61px; width: min(30%, 126px); margin: 0 }
+  #details:not([data-kind=mansion]) .name {
+    display: grid; grid-template-columns: auto 1fr; max-width: calc(100% - min(30%, 126px) - 12px);
+    min-height: 54px; gap: 0 5px;
+  }
+  #details:not([data-kind=mansion]) .name h2.long { font-size: clamp(26px, 7.6vw, 30px) }
+  #details:not([data-kind=mansion]) #fav { justify-self: end; grid-column: 2; grid-row: 1 }
+  #details:not([data-kind=mansion]) #pinyin:not(:empty) { display: block; grid-column: 1 / -1; font-size: 14px; margin: 0 }
+  #details:not([data-kind=mansion]) .eyebrow { font-size: 13px; gap: 7px }
+  #details:not([data-kind=mansion]) .eyebrow span { letter-spacing: .03em }
   .eyebrow { font-size: 14px }
   .name { margin: 6px 0 14px; gap: 10px }
   .name h2 { font-size: 35px }
@@ -266,12 +337,27 @@ noscript { display: block; text-align: center; padding: 18px; color: var(--paper
   .filter input { font-size: 16px }
   .filter input::placeholder { font-size: 12px }
 }
+@media (max-width: 590px) {
+  #browse span { display: none }
+  .modes { margin: 0; gap: 14px }
+  .modes button { font-size: 15px; letter-spacing: .02em }
+  nav { gap: 2px }
+  #matches { scrollbar-gutter: auto }
+  #matches section.wide { grid-template-columns: repeat(3, minmax(0,1fr)) }
+}
 @media (max-width: 400px) {
+  header { margin: 0 2vw }
+  .brand { gap: 4px }
+  .brand img { width: 30px }
+  h1 { font-size: 23px; letter-spacing: .06em }
+  .modes { gap: 10px }
+  .modes button { font-size: 14px }
+  nav button { min-width: 32px }
   .art { top: 21px; right: 12px; width: 31% }
   .name { gap: 4px }
   #details { --pad: 19px }
 }
 @media (max-width: 350px) {
-  #browse span, #pinyin { display: none }
+  #pinyin, .brand img { display: none }
   .toolbar { gap: 1px }
 }

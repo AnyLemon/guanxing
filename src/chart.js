@@ -2,40 +2,37 @@
 
 // The index follows the traditional sequence. The stars themselves use an
 // azimuthal equidistant projection of J2000 coordinates about the north pole.
-function createChart(canvas, groups, onSelect) {
+function createChart(canvas, catalog, onSelect) {
   const ctx = canvas.getContext('2d');
   const tip = document.querySelector('#tooltip');
-  const tau = 2 * Math.PI, step = tau / 28, first = Math.PI - 3 * step;
+  const tau = 2 * Math.PI;
   const serif = '"STZhongsong","Songti SC","SimSun",serif';
   const gold = '#f3cc80', pale = '#ffebbd';
   const layers = { lines: true, grid: true, labels: true, extra: true };
-  const stars = new Map();
-  for (const [hip, ra, dec, mag] of SKY.stars) {
-    const a = (ra - 60) * tau / 360, r = (90 - dec) / 150;
-    stars.set(hip, { hip, mag, x: r * Math.cos(a), y: r * Math.sin(a) });
+  const { stars, figures, namedStars, mansions } = catalog;
+  for (const s of stars.values()) {
+    const a = (s.ra - 60) * tau / 360, r = (90 - s.dec) / 150;
+    s.x = r * Math.cos(a);
+    s.y = r * Math.sin(a);
   }
-  const bright = { 11767: '北极星', 32349: '天狼星', 69673: '大角星', 113368: '北落师门' };
-  const figures = [];
-  function addFigure(name, lines, index) {
-    const members = [...new Set(lines.flat())].map(id => stars.get(id));
-    const figure = { name, index, members, segments: lines.map(pair => pair.map(id => stars.get(id))) };
-    for (const s of members) s.figure = figure;
-    figures.push(figure);
-  }
-  LORE.forEach(({ name }, i) => addFigure(name + '宿', SKY.lines[name], i));
-  for (const [name, pairs] of Object.entries(SKY.extra)) addFigure(name, pairs, -1);
-  // Preserve the figure order (e.g. 北斗一 through 北斗七) for search results.
-  const namedStars = [...new Set([
-    ...figures.flatMap(f => f.members),
-    ...Object.keys(bright).map(hip => stars.get(Number(hip)))
-  ])];
   const landmarks = [11767, 69673, 32349, 91262, 97649, 102098, 113368, 24608, 54061, 80763, 27989, 65474];
-  const starName = s => bright[s.hip] || SKY.names[s.hip] || 'HIP ' + s.hip;
+  const starName = s => s.alias || s.name;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
   let cx, cy, radius, edge, band, font, density;
-  let scale = 1, angle = 0, offsetX = 0, offsetY = 0, selected = 0;
-  let hover = null, focused = null, frame = 0;
+  let scale = 1, angle = 0, offsetX = 0, offsetY = 0;
+  let selected = mansions[0], focused = selected.main, area = null;
+  let hover = null, frame = 0;
+  const labels = [];
+  const isPrimary = f => area ? f.area === area : f.kind === 'mansion';
+  const visible = f => layers.extra || isPrimary(f);
+  function indexGeometry() {
+    const items = area ? area.figures : mansions;
+    const step = tau / items.length;
+    // The eight names are a fixed menu, independent of the rotation of the field.
+    const first = area ? -tau/4 + step/2 : Math.PI - 3 * step + angle;
+    return { items, first, step };
+  }
   const fog = document.createElement('canvas');
 
   function circle(x, y, r, fill, stroke, width = 1) {
@@ -92,7 +89,7 @@ function createChart(canvas, groups, onSelect) {
   }
 
   function drawIndex() {
-    // Circumferential scales and the four traditional symbolic directions.
+    const { items, first, step } = indexGeometry();
     const rim = radius + 9;
     const outer = edge + 4;
     circle(0, 0, edge, null, '#d6bb87a6');
@@ -100,11 +97,11 @@ function createChart(canvas, groups, onSelect) {
     circle(0, 0, rim, null, '#b9986980');
     circle(0, 0, radius, null, '#eacd8c88');
     ctx.font = font + 'px ' + serif;
-    for (let i = 0; i < 28; i++) {
-      const a = first + i * step + angle, a0 = a - step / 2;
-      const active = selected === i;
-      const color = groups[Math.floor(i / 7)].color;
-      const over = hover?.index === i;
+    for (const [i, item] of items.entries()) {
+      const a = first + i * step, a0 = a - step / 2;
+      const active = selected === item;
+      const color = item.color;
+      const over = hover?.figure === item;
       ctx.beginPath();
       ctx.arc(0, 0, edge - 1, a0, a0 + step);
       ctx.arc(0, 0, rim, a0 + step, a0, true);
@@ -118,23 +115,51 @@ function createChart(canvas, groups, onSelect) {
       ctx.strokeStyle = active ? gold : color + 'a0';
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      for (let j = 0; j < 10; j++) {
-        const t = a0 + j * step / 10;
+      const ticks = area ? 35 : 10;
+      for (let j = 0; j < ticks; j++) {
+        const t = a0 + j * step / ticks;
         line(polar(radius + 1, t), polar(radius + (j % 5 === 0 ? 8 : 4), t), j % 5 === 0 ? '#efd292bb' : '#d5bc8f91', .8);
       }
       ctx.fillStyle = active ? '#ffe0a3' : color;
-      const [x, y] = polar(rim + band / 2 - 1, a);
-      ctx.fillText(LORE[i].name, x, y + .7);
+      const labelRadius = rim + band / 2 - 1;
+      if (area) {
+        // Set each glyph tangent to the arc. Reverse the baseline on the
+        // bottom half so the type never reads upside down.
+        const dir = Math.sin(a) > 0 ? -1 : 1;
+        const spacing = Math.min(font * 1.38 / labelRadius, step * .82 / item.name.length);
+        [...item.name].forEach((char, k) => {
+          const t = a + dir * (k - (item.name.length - 1) / 2) * spacing;
+          ctx.save();
+          ctx.translate(...polar(labelRadius, t));
+          ctx.rotate(t + dir * tau / 4);
+          ctx.fillText(char, 0, .5);
+          ctx.restore();
+        });
+      } else {
+        const [x, y] = polar(labelRadius, a);
+        ctx.fillText(item.name, x, y + .7);
+      }
       if (active) {
         const [u, v] = polar(outer, a);
         glow(u, v, 13, gold);
         glint(u, v, 9, pale);
       }
-      if (i % 7 === 0) {
+      if (i % (area ? 2 : 7) === 0) {
         const [u, v] = polar(outer, a0);
         circle(u, v, 4.5, '#09182a', '#c7a268');
         glint(u, v, 8, gold);
       }
+    }
+    if (area) {
+      const y = outer + font * .93;
+      ctx.fillStyle = pale;
+      ctx.fillText(area.name, 0, -y);
+      for (const side of [-1, 1]) {
+        const d = side * font * (area.name.length / 2 + .6);
+        line([d, -y], [d + side * font * 2, -y], '#d3af6fa1');
+        glint(d, -y, 4, gold);
+      }
+      return;
     }
     ctx.font = font + 'px ' + serif;
     for (let i = 0; i < 4; i++) {
@@ -195,32 +220,48 @@ function createChart(canvas, groups, onSelect) {
   }
 
   function drawFigure(figure) {
-    const { index, segments, members } = figure;
-    const active = selected === index, extra = index < 0;
-    if (extra && !layers.extra) return;
+    const { segments, members } = figure;
+    const active = selected === figure, extra = !isPrimary(figure);
+    if (!visible(figure)) return;
     const over = hover?.figure === figure;
-    const color = active ? gold : extra ? '#adcced' : groups[Math.floor(index / 7)].color;
+    const wall = !extra && area && figure.title.endsWith('垣');
+    const color = active || over ? gold : extra ? '#adcced' : figure.color;
+    const emphasis = active || over || (wall && selected === area);
+    ctx.globalAlpha = extra && !over ? (area ? .49 : .8) : 1;
     if (layers.lines) {
       for (const [a, b] of segments) {
-        line([a.u, a.v], [b.u, b.v], color + (active || over ? 'ff' : extra ? '88' : 'de'), active || over ? 1.85 : 1.1);
+        line([a.u, a.v], [b.u, b.v], color + (emphasis ? 'ff' : extra ? '88' : 'de'), emphasis ? 1.85 : 1.1);
       }
     }
     for (const s of members) {
       const {u, v} = s;
-      if (active || over) glow(u, v, 15, color);
+      if (emphasis) glow(u, v, active || over ? 15 : 9, color);
       const size = Math.max(extra ? 1.15 : 1.5, 2.85 - s.mag * .27) * clamp(radius * scale / 215, .69, 1.12);
       circle(u, v, size + (active ? .9 : 0), active ? pale : color);
       if (s.mag < 2 || active) circle(u, v, 1.1, '#fff');
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawLabels() {
-    const marked = stars.get(focused || LORE[selected].hip);
-    const used = [];
+    const marked = focused;
+    labels.length = 0;
     const small = radius < 205;
     const h = small ? 11 : 13;
-    const points = layers.extra ? namedStars : namedStars.filter(s => !(s.figure?.index < 0));
+    const points = layers.extra ? namedStars : namedStars.filter(s => visible(s.figure));
+    const segments = layers.lines ? (area ? area.figures : mansions).flatMap(f => f.segments) : [];
     const directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    // A segment crosses a label if their bounding boxes overlap and the
+    // rectangle straddles the line. Try a clearer side of the star first.
+    function crosses(x, y, halfWidth, halfHeight) {
+      return segments.some(([a, b]) => {
+        if (Math.min(a.u, b.u) > x + halfWidth || Math.max(a.u, b.u) < x - halfWidth ||
+            Math.min(a.v, b.v) > y + halfHeight || Math.max(a.v, b.v) < y - halfHeight) return false;
+        const dx = b.u - a.u, dy = b.v - a.v;
+        return Math.abs(dx * (a.v - y) - dy * (a.u - x)) <=
+          halfWidth * Math.abs(dy) + halfHeight * Math.abs(dx);
+      });
+    }
     function label(star, text, active) {
       const {u, v} = star;
       if (u*u + v*v > radius * radius) return;
@@ -232,12 +273,12 @@ function createChart(canvas, groups, onSelect) {
       for (const [dx, dy] of directions) {
         const x = u + dx * (w / 2 + gap) * (u > 0 ? -1 : 1), y = v + dy * (h / 2 + gap);
         if (Math.hypot(Math.abs(x) + w / 2, Math.abs(y) + h / 2) > radius - 1) continue;
-        if (used.some(b => Math.abs(b.x - x) < (w + b.w)/2 + 5 && Math.abs(b.y - y) < h + 5)) continue;
-        if (!active && Math.abs(marked.u-x) < w/2 + 14 && Math.abs(marked.v-y) < h/2 + 14) continue;
-        let penalty = 0;
+        if (labels.some(b => Math.abs(b.x - x) < (w + b.w)/2 + 5 && Math.abs(b.y - y) < h + 5)) continue;
+        if (marked && !active && Math.abs(marked.u-x) < w/2 + 14 && Math.abs(marked.v-y) < h/2 + 14) continue;
+        let penalty = crosses(x, y, w/2 + 1, h/2 + 1) ? .75 : 0;
         for (const p of points) {
           if (Math.abs(p.u - x) < w/2 + 4 && Math.abs(p.v - y) < h/2 + 4) {
-            penalty += p.figure?.index === selected ? 5 : 1;
+            penalty += p.figure === selected ? 5 : 1;
           }
         }
         if (!best || best.penalty > penalty) best = {x, y, penalty};
@@ -245,7 +286,7 @@ function createChart(canvas, groups, onSelect) {
       }
       if (!best || (!active && best.penalty > 1)) return;
       const {x, y} = best;
-      used.push({x, y, w});
+      labels.push({x, y, w, h, star});
       ctx.lineWidth = 3;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#061325c4';
@@ -253,25 +294,39 @@ function createChart(canvas, groups, onSelect) {
       ctx.fillStyle = active ? '#ffe0a5' : '#c5d6ed';
       ctx.fillText(text, x, y);
     }
-    circle(marked.u, marked.v, 8, null, gold, 1.2);
-    circle(marked.u, marked.v, 11, null, '#f1bf6380', .8);
+    if (marked) {
+      circle(marked.u, marked.v, 8, null, gold, 1.2);
+      circle(marked.u, marked.v, 11, null, '#f1bf6380', .8);
+    }
     if (!layers.labels) return;
-    label(marked, starName(marked), true);
+    if (marked) label(marked, starName(marked), true);
+    if (marked && scale >= 2) {
+      for (const s of selected.members) if (s !== marked) label(s, starName(s), false);
+    }
+    if (area) {
+      for (const f of area.figures) {
+        if (selected !== f) label(f.main, f.title, false);
+      }
+      return;
+    }
     for (const id of landmarks) {
       const s = stars.get(id);
-      if (s === marked || (!layers.extra && s.figure?.index < 0)) continue;
+      if (s === marked || !visible(s.figure) || (scale >= 2 && s.figure === selected)) continue;
       if (small && scale < 1.5 && ![11767, 32349, 69673, 91262].includes(id)) continue;
       label(s, starName(s), false);
     }
     if (scale >= 1.7) {
-      for (const {hip} of LORE) {
-        if (hip !== marked.hip && !landmarks.includes(hip)) label(stars.get(hip), SKY.names[hip], false);
+      for (const {main} of mansions) {
+        if (scale >= 2 && main.figure === selected) continue;
+        if (main !== marked && !landmarks.includes(main.hip)) label(main, main.name, false);
       }
     }
   }
 
   function render() {
     frame = 0;
+    // A hidden or temporarily collapsed stage has no drawable circle.
+    if (edge <= band + 9) return;
     ctx.setTransform(density, 0, 0, density, cx * density, cy * density);
     ctx.clearRect(-cx, -cy, 2 * cx, 2 * cy);
     ctx.textAlign = 'center';
@@ -286,8 +341,9 @@ function createChart(canvas, groups, onSelect) {
     ctx.arc(0, 0, radius, 0, tau);
     ctx.clip();
     drawField();
-    for (const f of figures) if (f.index !== selected) drawFigure(f);
-    drawFigure(figures[selected]);
+    for (const f of figures) if (!isPrimary(f)) drawFigure(f);
+    for (const f of figures) if (isPrimary(f) && f !== selected) drawFigure(f);
+    if (selected !== area) drawFigure(selected);
     drawLabels();
     ctx.restore();
     drawIndex();
@@ -331,21 +387,37 @@ function createChart(canvas, groups, onSelect) {
     clearHover();
     redraw();
   }
-  function select(index, hip = null, keepView = false) {
-    selected = index;
-    focused = hip;
-    const s = stars.get(focused || LORE[index].hip);
-    if (scale > 1 && !keepView) {
-      offsetX = -scale * (s.x * Math.cos(angle) - s.y * Math.sin(angle));
-      offsetY = -scale * (s.x * Math.sin(angle) + s.y * Math.cos(angle));
-      constrainPan();
+  function centerOn(x, y) {
+    offsetX = -scale * (x * Math.cos(angle) - y * Math.sin(angle));
+    offsetY = -scale * (x * Math.sin(angle) + y * Math.cos(angle));
+    constrainPan();
+  }
+  function frameSelection() {
+    const xs = selected.members.map(s => s.x), ys = selected.members.map(s => s.y);
+    const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const r = Math.max(...selected.members.map(s => Math.hypot(s.x - x, s.y - y)));
+    // Include the whole group with room for labels, even if it is just one star.
+    zoom(Math.min(selected === area ? 3.6 : 5, .77 / Math.max(r, .01)));
+    centerOn(x, y);
+  }
+  function select(entry, star = null, keepView = false) {
+    const previousArea = area;
+    selected = entry;
+    area = entry.kind === 'area' ? entry : entry.area;
+    focused = star || entry.main;
+    if (!keepView) {
+      if (area) frameSelection();
+      else if (previousArea) zoom(1);
+      else centerOn(focused.x, focused.y);
+    } else if (focused && Math.hypot(focused.u, focused.v) > radius - 12) {
+      centerOn(focused.x, focused.y);
     }
     clearHover();
     redraw();
   }
   function reset() {
     angle = 0;
-    focused = null;
     zoom(1);
   }
   function position(event) {
@@ -356,21 +428,24 @@ function createChart(canvas, groups, onSelect) {
     const d = Math.hypot(x, y);
     if (d > edge + 7) return null;
     if (d > radius) {
-      const index = (Math.round((Math.atan2(y, x) - first - angle) / step) % 28 + 28) % 28;
-      return { index, figure: figures[index], text: LORE[index].name + '宿 · ' + LORE[index].star };
+      const { items, first, step } = indexGeometry();
+      const index = (Math.round((Math.atan2(y, x) - first) / step) % items.length + items.length) % items.length;
+      const figure = items[index];
+      return { figure, text: figure.title + ' · ' + (area ? figure.members.length + ' 星' : figure.star) };
     }
+    const hitLabel = labels.find(b => Math.abs(x - b.x) <= b.w/2 + 2 && Math.abs(y - b.y) <= b.h/2 + 1);
     let nearest = null, distance = touch ? 16 : 9;
     for (const s of namedStars) {
-      if (s.figure?.index < 0 && !layers.extra) continue;
+      if (!visible(s.figure)) continue;
       const delta = Math.hypot(s.u - x, s.v - y);
       if (delta < distance && Math.hypot(s.u, s.v) <= radius) {
         nearest = s;
         distance = delta;
       }
     }
+    if (hitLabel && distance > 4) nearest = hitLabel.star;
     if (!nearest) return null;
-    return { index: nearest.figure?.index, figure: nearest.figure, hip: nearest.hip,
-      text: starName(nearest) + ' · ' + nearest.mag.toFixed(2) + ' 等' };
+    return { figure: nearest.figure, star: nearest, text: nearest.label + ' · ' + nearest.mag.toFixed(2) + ' 等' };
   }
   function clearHover() {
     if (hover) redraw();
@@ -382,7 +457,7 @@ function createChart(canvas, groups, onSelect) {
     if (!result) return clearHover();
     if (hover?.text !== result.text) redraw();
     hover = result;
-    canvas.style.cursor = result.index >= 0 ? 'pointer' : 'help';
+    canvas.style.cursor = 'pointer';
     tip.textContent = result.text;
     tip.hidden = false;
     tip.style.left = clamp(point.x + cx + 13, 2, cx * 2 - tip.offsetWidth - 2) + 'px';
@@ -431,8 +506,8 @@ function createChart(canvas, groups, onSelect) {
     if (!pointers.delete(event.pointerId) || dragged) return;
     const p = position(event);
     const result = hit(p, event.pointerType !== 'mouse');
-    if (result?.index >= 0) onSelect(result.index, result.hip, !!result.hip);
-    if (result?.hip) showHover(result, p);
+    if (result) onSelect(result.figure, result.star, !!result.star);
+    if (result?.star && event.pointerType === 'mouse') showHover(result, p);
     else clearHover();
   });
   canvas.addEventListener('lostpointercapture', e => pointers.delete(e.pointerId));
@@ -455,7 +530,7 @@ function createChart(canvas, groups, onSelect) {
   });
   document.querySelector('#plus').onclick = () => {
     zoom(scale + .5);
-    select(selected, focused);
+    if (focused) centerOn(focused.x, focused.y);
   };
   document.querySelector('#minus').onclick = () => zoom(scale - .5);
   document.querySelector('#reset').onclick = reset;
@@ -469,5 +544,5 @@ function createChart(canvas, groups, onSelect) {
   resize();
   new ResizeObserver(resize).observe(canvas);
   zoom(1);
-  return { select, stars, starName, namedStars, reset };
+  return { select, reset };
 }

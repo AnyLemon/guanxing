@@ -7,12 +7,16 @@
 | 想改什么 | 从哪里开始 |
 | --- | --- |
 | 投影、缩放、连线、标签 | [src/chart.js](src/chart.js) |
-| 搜索、收藏、弹窗、快捷键 | [src/app.js](src/app.js) |
+| 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
+| 选中状态、收藏、弹窗、快捷键 | [src/app.js](src/app.js) |
 | 布局、图层控件与帮助 | [index.html](index.html)、[src/style.css](src/style.css) |
-| 导览、代表星或典故 | [data/lore.js](data/lore.js)、[来源记录](data/LORE.md) |
+| 二十八宿导览和代表星 | [data/lore.js](data/lore.js)、[来源记录](data/LORE.md) |
+| 三垣分组、星官导览和典故 | [data/atlas.js](data/atlas.js)、[选录说明](docs/ATLAS.md) |
 | 原始星表筛选和连线 | [生成脚本](tools/build-sky.mjs)、[重建说明](data/SOURCES.md) |
 
-下载源码后直接打开根目录的 `index.html` 就可以预览。星表已随源码提供。若改动数据生成逻辑，请同时提交重新生成的 `data/sky.js` 和对应测试，说明数据来源与修改方式。请保留原始星名中的存疑标记。
+下载源码后直接打开根目录的 `index.html` 就可以预览。星表已随源码提供。若改动星官清单或数据生成逻辑，请同时提交重新生成的 `data/sky.js` 和对应测试，说明数据来源与修改方式。请保留原始星名中的存疑标记。
+
+总览的 `note` 中用方括号标记可以点选的星名，例如 `[左枢]`。每一处标记需要唯一对应本组的一颗星。改动名称时请检查已保存的收藏键，二十八宿仍用「角」等单字，三垣总览及其他星官使用完整名称。
 
 ## 提交前检查
 

@@ -1,13 +1,8 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const groups = [
-  { name: '东方青龙', color: '#7adcc4', pos: '0% 0%' },
-  { name: '北方玄武', color: '#93c3f8', pos: '100% 0%' },
-  { name: '西方白虎', color: '#e9dfc7', pos: '0% 100%' },
-  { name: '南方朱雀', color: '#f19b7d', pos: '100% 100%' }
-];
 const icons = {
+  external: '<path d="M7 17 19 5M8 5h11v11"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5.3 5.3"/>',
   book: '<path d="M12 6Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 2v14"/>',
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.1 2.8Q12 12.4 12 14m0 3h.01"/>',
@@ -56,11 +51,15 @@ function paintDusk() {
 paintDusk();
 window.addEventListener('resize', paintDusk);
 
-let selected = 0, onlySaved = false, messageTimer;
+const catalog = createCatalog(SKY, LORE, ATLAS);
+const chart = createChart($('sky'), catalog, choose);
+let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
+let onlySaved = false, browseAtlas = false, messageTimer;
 const storageKey = 'guanxing.favorites.v1';
 let favorites = new Set();
 try {
-  favorites = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+  const keys = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if (Array.isArray(keys)) favorites = new Set(keys.filter(key => catalog.byId.has(key)));
 } catch { /* Reading the chart still works if file storage is unavailable. */ }
 function notify(text) {
   $('notice').textContent = text;
@@ -69,42 +68,120 @@ function notify(text) {
   messageTimer = setTimeout(() => { $('notice').hidden = true }, 2300);
 }
 function updateBookmark() {
-  const saved = favorites.has(LORE[selected].name);
+  const saved = favorites.has(selected.id);
   $('fav').setAttribute('aria-pressed', String(saved));
   $('fav').title = saved ? '取消收藏' : '收藏';
   $('fav').setAttribute('aria-label', $('fav').title);
 }
 $('fav').onclick = () => {
-  const name = LORE[selected].name;
-  if (favorites.has(name)) favorites.delete(name);
-  else favorites.add(name);
+  const { id, title } = selected;
+  if (favorites.has(id)) favorites.delete(id);
+  else favorites.add(id);
   updateBookmark();
   try {
     localStorage.setItem(storageKey, JSON.stringify([...favorites]));
-    notify(favorites.has(name) ? '已收藏' + name + '宿' : '已取消收藏');
+    notify(favorites.has(id) ? '已收藏' + title : '已取消收藏');
   } catch { notify('浏览器限制了存储，收藏仅在本次打开时保留') }
 };
 
-const chart = createChart($('sky'), groups, choose);
-function choose(index, hip = null, keepView = false) {
-  selected = (index + 28) % 28;
-  const item = LORE[selected], group = groups[Math.floor(selected / 7)];
-  $('details').style.setProperty('--accent', group.color);
-  $('art').style.setProperty('--pos', group.pos);
-  $('art').setAttribute('aria-label', group.name);
-  $('group').textContent = group.name;
-  $('order').textContent = '第' + '一二三四五六七'[selected % 7] + '宿';
-  $('title').textContent = item.name + '宿';
-  $('pinyin').textContent = item.pinyin + ' Xiù';
-  for (const key of ['description', 'star', 'modern']) $(key).textContent = item[key];
-  $('mag').textContent = chart.stars.get(item.hip).mag.toFixed(2) + ' 等';
-  $('number').textContent = String(selected + 1).padStart(2, '0');
-  updateBookmark();
-  chart.select(selected, hip, keepView);
+const regionButtons = catalog.areas.map(area => {
+  const button = document.createElement('button');
+  button.textContent = area.group === 3 ? '其他' : area.title;
+  button.setAttribute('aria-label', area.title + '总览');
+  button.onclick = () => choose(area);
+  $('regions').append(button);
+  return button;
+});
+
+function showStar(star) {
+  currentStar = star;
+  const main = selected.kind === 'mansion' && star === selected.main;
+  $('star').value = String(star.hip);
+  $('focus-label').textContent = main ? '代表星' : '所选星';
+  $('identifier').textContent = main ? '现代星座' : 'HIP 编号';
+  $('modern').textContent = main ? selected.modern : String(star.hip);
+  $('mag').textContent = star.mag.toFixed(2) + ' 等';
 }
-$('prev').onclick = () => choose(selected - 1);
-$('next').onclick = () => choose(selected + 1);
-choose(0);
+$('star').onchange = () => {
+  showStar(catalog.stars.get(Number($('star').value)));
+  chart.select(selected, currentStar, true);
+};
+
+function showOverview(area) {
+  $('source').querySelector('span').textContent = area.source;
+  $('source').href = area.link === 'seasons'
+    ? 'https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html'
+    : 'https://zh.wikisource.org/wiki/步天歌_%28王希明%29#' + area.link;
+  $('note').replaceChildren(...area.note.split(/\[([^\]]+)\]/g).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const [{ entry, star }] = catalog.search(part);
+    const button = document.createElement('button');
+    button.textContent = part;
+    button.title = '在星图中查看' + star.name;
+    button.onclick = () => {
+      choose(entry, star);
+      $('star').focus({ preventScroll: true });
+    };
+    return button;
+  }));
+  $('count').textContent = area.figures.length + ' 星官 · ' + area.members.length + ' 星';
+  $('explore').querySelector('span').textContent = '从' + area.start + '看起';
+}
+
+function showFigure(entry, star) {
+  const isMansion = entry.kind === 'mansion';
+  $('star').replaceChildren(...entry.members.map(s => new Option(s.label, String(s.hip))));
+  $('star').disabled = entry.members.length === 1;
+  showStar(star || entry.main);
+  $('number').textContent = String(entry.index + 1).padStart(2, '0');
+  $('total').textContent = String(isMansion ? catalog.mansions.length : entry.area.figures.length).padStart(2, '0');
+  $('prev').querySelector('span').textContent = isMansion ? '上一宿' : '上一星官';
+  $('next').querySelector('span').textContent = isMansion ? '下一宿' : '下一星官';
+}
+
+function choose(entry, star = null, keepView = false) {
+  selected = entry;
+  const isMansion = entry.kind === 'mansion';
+  const overview = entry.kind === 'area';
+  if (isMansion) lastMansion = entry;
+  else lastArea = overview ? entry : entry.area;
+  const group = isMansion ? catalog.quadrants[entry.group] : lastArea;
+  $('mansions').setAttribute('aria-pressed', isMansion);
+  $('enclosures').setAttribute('aria-pressed', !isMansion);
+  $('regions').hidden = isMansion;
+  regionButtons.forEach((b, i) => b.setAttribute('aria-pressed', !isMansion && entry.group === i));
+  $('details').dataset.kind = entry.kind;
+  $('details').style.setProperty('--accent', entry.color);
+  $('art').style.setProperty('--pos', (entry.group % 2 * 100) + '% ' + (entry.group > 1 ? 100 : 0) + '%');
+  $('art').setAttribute('aria-label', group.name + '插画');
+  $('group').textContent = overview ? (entry.group === 3 ? '选集' : '三垣') : group.name;
+  $('order').textContent = overview ? entry.theme : isMansion
+    ? '第' + '一二三四五六七'[entry.index % 7] + '宿' : entry.members.length + ' 星';
+  $('title').textContent = entry.title;
+  $('title').classList.toggle('long', entry.title.length > 2);
+  $('pinyin').textContent = entry.pinyin;
+  $('description').textContent = entry.description;
+  $('facts').hidden = $('pager').hidden = overview;
+  $('story').hidden = $('journey').hidden = !overview;
+  if (overview) showOverview(entry);
+  else showFigure(entry, star);
+  updateBookmark();
+  chart.select(entry, star, keepView);
+}
+function stepBy(delta) {
+  const items = selected.kind === 'mansion' ? catalog.mansions : lastArea.figures;
+  const index = selected.kind === 'area' ? (delta < 0 ? 0 : -1) : selected.index;
+  choose(items[(index + delta + items.length) % items.length]);
+}
+$('prev').onclick = () => stepBy(-1);
+$('next').onclick = () => stepBy(1);
+$('mansions').onclick = () => choose(lastMansion);
+$('enclosures').onclick = () => choose(lastArea);
+$('explore').onclick = () => {
+  choose(catalog.byId.get(lastArea.start));
+  $('next').focus({ preventScroll: true });
+};
+choose(lastMansion);
 
 function toggleLayers(open) {
   $('layers').setAttribute('aria-expanded', String(open));
@@ -116,89 +193,94 @@ document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#layers, #options')) toggleLayers(false);
 });
 
-const normalize = str => str.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s]/g, '').replace(/\?$/, '');
-const aliases = new Map([
-  ['牛郎星', '河鼓二'], ['牛郎', '河鼓二'], ['织女星', '织女一'], ['北斗七星', '北斗']
-]);
-const mansionKeys = LORE.map((item, i) =>
-  [groups[Math.floor(i / 7)].name, item.name + '宿', item.pinyin + ' xiu', item.modern, item.star].map(normalize)
-);
-const starIndex = new Map();
-const otherStars = [];
-for (const star of chart.namedStars) {
-  const key = normalize(chart.starName(star));
-  starIndex.set(key, star);
-  starIndex.set(String(star.hip), star);
-  if (!star.figure || star.figure.index < 0) otherStars.push({ star, key });
+function resultButton({entry, star}) {
+  const button = document.createElement('button');
+  const small = document.createElement('small');
+  const stellar = star || entry.main;
+  if (star && (entry.kind === 'figure' || star.alias)) {
+    button.append(star.name);
+    small.textContent = star.aliasText || star.mag.toFixed(2) + ' 等';
+  } else {
+    button.append(entry.title);
+    small.textContent = stellar ? stellar.name : entry.theme;
+  }
+  button.append(small);
+  button.setAttribute('aria-current', entry === selected && (!star || currentStar === star));
+  button.onclick = () => { $('library').close(); choose(entry, star) };
+  return button;
 }
 function filterLibrary() {
-  const input = normalize($('query').value);
-  const query = aliases.get(input) ?? input.replace(/^hip(?=\d+$)/, '');
-  const exact = starIndex.get(query);
+  const query = $('query').value.trim();
   const matches = $('matches');
   matches.replaceChildren();
-  $('saved').setAttribute('aria-pressed', String(onlySaved));
-  function append(group, buttons) {
-    if (!buttons.length) return;
+  matches.scrollTop = 0;
+  $('saved').setAttribute('aria-pressed', onlySaved);
+  $('book-modes').hidden = onlySaved || !!query;
+  $('book-mansions').setAttribute('aria-pressed', !browseAtlas);
+  $('book-enclosures').setAttribute('aria-pressed', browseAtlas);
+  function append(title, color, results, wide = false) {
+    if (!results.length) return;
     const h = document.createElement('h3'), grid = document.createElement('section');
-    h.textContent = group.name;
-    h.style.setProperty('--accent', group.color);
-    grid.style.setProperty('--accent', group.color);
-    grid.append(...buttons);
-    matches.append(h, grid);
+    h.textContent = title;
+    h.style.setProperty('--accent', color);
+    grid.style.setProperty('--accent', color);
+    grid.classList.toggle('wide', wide);
+    grid.append(...results.map(resultButton));
+    if (title) matches.append(h);
+    matches.append(grid);
   }
-  function result(title, subtitle, action) {
-    const button = document.createElement('button');
-    const small = document.createElement('small');
-    small.textContent = subtitle;
-    button.append(title, small);
-    button.onclick = () => { $('library').close(); action() };
-    return button;
-  }
-  groups.forEach((group, g) => {
-    const buttons = [];
-    for (let i = g * 7; i < g * 7 + 7; i++) {
-      const item = LORE[i], title = item.name + '宿';
-      if (onlySaved && !favorites.has(item.name)) continue;
-      const member = exact?.figure?.index === i ? exact : null;
-      if (exact ? !member : !mansionKeys[i].some(key => key.includes(query))) continue;
-      const button = result(title, member ? chart.starName(member) : item.star, () => choose(i, member?.hip));
-      button.setAttribute('aria-current', String(i === selected));
-      buttons.push(button);
+  if (query || onlySaved) {
+    const items = query ? catalog.search(query) : [...favorites].map(id => ({ entry: catalog.byId.get(id) }));
+    const results = items.filter(r => !onlySaved || favorites.has(r.entry.id));
+    append(onlySaved ? '我的收藏' : '查找结果', '#e5c18a', results, true);
+  } else if (browseAtlas) {
+    for (const area of catalog.areas) {
+      const heading = document.createElement('button');
+      heading.className = 'group-link';
+      heading.style.setProperty('--accent', area.color);
+      heading.textContent = area.title + '总览';
+      heading.insertAdjacentHTML('beforeend', icon('right'));
+      heading.onclick = () => { $('library').close(); choose(area) };
+      matches.append(heading);
+      append('', area.color, area.figures.map(entry => ({entry})), true);
     }
-    append(group, buttons);
-  });
-  if (query && !onlySaved) {
-    const more = [];
-    for (const { star: s, key } of otherStars) {
-      if (exact ? s !== exact : !key.includes(query)) continue;
-      const name = chart.starName(s);
-      more.push(result(name, s.mag.toFixed(2) + ' 等', () => {
-        chart.select(selected, s.hip);
-        notify('已定位' + name + '，图鉴仍显示' + LORE[selected].name + '宿');
-      }));
-    }
-    append({name: '其他星名', color: '#e5c18a'}, more);
+  } else {
+    catalog.quadrants.forEach((group, i) => {
+      const entries = catalog.mansions.filter(f => f.group === i);
+      append(group.name, group.color, entries.map(entry => ({entry})));
+    });
   }
   if (!matches.children.length) {
     const p = document.createElement('p');
-    p.textContent = onlySaved && favorites.size === 0 ? '还没有收藏。点击宿名旁的书签，便可在这里找到它。' : '没有匹配的星宿或星名。';
+    p.textContent = onlySaved && !favorites.size ? '还没有收藏。点击名称旁的书签即可收藏。'
+      : onlySaved ? '收藏中没有匹配项。取消收藏筛选后可搜索全部条目。' : '没有匹配项，试试“紫微垣”“牛郎星”或“HIP 65474”。';
     matches.append(p);
   }
 }
 function openLibrary(search) {
   onlySaved = false;
+  browseAtlas = selected.kind !== 'mansion';
   $('query').value = '';
   filterLibrary();
   $('library').showModal();
   $('library').scrollTop = 0;
   if (search) $('query').focus();
 }
+$('book-mansions').onclick = () => { browseAtlas = false; filterLibrary() };
+$('book-enclosures').onclick = () => { browseAtlas = true; filterLibrary() };
 $('browse').onclick = () => openLibrary(false);
 $('search').onclick = () => openLibrary(true);
 $('query').oninput = filterLibrary;
 $('query').onkeydown = event => {
-  if (event.key !== 'Enter' || event.isComposing) return;
+  if (event.isComposing) return;
+  // Browsers can consume Escape to clear a search input before the dialog
+  // sees it. Match the close shortcut documented in the guide.
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    $('library').close();
+    return;
+  }
+  if (event.key !== 'Enter') return;
   event.preventDefault();
   $('matches').querySelector('button')?.click();
 };
@@ -214,13 +296,13 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
 }
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT' || document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && !$('options').hidden) {
     toggleLayers(false);
     $('layers').focus();
   }
-  if (e.key === 'ArrowLeft') choose(selected - 1);
-  if (e.key === 'ArrowRight') choose(selected + 1);
+  if (e.key === 'ArrowLeft') stepBy(-1);
+  if (e.key === 'ArrowRight') stepBy(1);
   if (e.key === '/') { e.preventDefault(); openLibrary(true) }
 });
 $('fullscreen').hidden = !document.fullscreenEnabled;
