@@ -77,6 +77,27 @@ function createCatalog(sky, lore, atlas) {
   // Shared names such as 天枢 should list both stars, with the brighter first.
   for (const matches of starIndex.values()) matches.sort((a, b) => a.mag - b.mag);
 
+  // These targets have no fixed place in the J2000 atlas. Their permanent
+  // keys are independent of language, observer and the current ephemeris.
+  const bodies = [
+    ['Moon', '月亮', 'yuè liàng', '#e2edff', '月球', '月'],
+    ['Sun', '太阳', 'tài yáng', '#ffcc73', '日'],
+    ['Mercury', '水星', 'shuǐ xīng', '#bbd5e3', '辰星'],
+    ['Venus', '金星', 'jīn xīng', '#fff0b2', '太白', '启明', '长庚', '太白金星'],
+    ['Mars', '火星', 'huǒ xīng', '#ff9d7d', '荧惑'],
+    ['Jupiter', '木星', 'mù xīng', '#ffcda8', '岁星'],
+    ['Saturn', '土星', 'tǔ xīng', '#e6cd8b', '镇星', '填星']
+  ].map(([body, name, pinyin, color, ...aliases]) => {
+    const key = 'body:' + body;
+    const label = name + '（' + (body === 'Sun' || body === 'Moon' ? body : aliases[0]) + '）';
+    const obj = { body, name, key, color, label, aliases: [...aliases, body, pinyin] };
+    obj.figure = { kind:'body', id:key, title:name, color, pinyin, main:obj, members:[obj] };
+    byId.set(key, obj.figure);
+    targets.set(key, obj);
+    for (const key of [name, ...obj.aliases]) starIndex.set(normalize(key), [obj]);
+    return obj;
+  });
+
   function search(value) {
     const query = normalize(value).replace(/^hip(?=\d+$)/, '');
     if (!query) return [];
@@ -86,11 +107,14 @@ function createCatalog(sky, lore, atlas) {
     if (query === '三垣') return areas.slice(0, 3).map(entry => ({ entry }));
     if (query === '二十八宿') return mansions.map(entry => ({ entry }));
     if (query === '北斗七星') return byId.get('北斗').members.map(matchStar);
+    if (['日月五星', '七曜', '太阳系'].includes(query)) return bodies.map(matchStar);
+    if (['五星', '行星'].includes(query)) return bodies.slice(2).map(matchStar);
     const results = [];
     for (const entry of byId.values()) {
       const keys = [entry.title, entry.pinyin];
       if (entry.kind === 'mansion') keys.push(quadrants[entry.group].name, entry.modern);
       if (entry.kind === 'area') keys.push(entry.theme);
+      if (entry.kind === 'body') keys.push(...entry.main.aliases);
       if (keys.some(k => normalize(k).includes(query))) results.push({ entry });
     }
     // Exact names (including '北极', distinct from '北极星') lead directly to
@@ -104,5 +128,5 @@ function createCatalog(sky, lore, atlas) {
     return results;
   }
 
-  return { stars, namedStars, targets, figures, mansions, areas, quadrants, byId, search };
+  return { stars, namedStars, targets, bodies, figures, mansions, areas, quadrants, byId, search };
 }

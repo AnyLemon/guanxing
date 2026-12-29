@@ -2,7 +2,7 @@
 
 **一张能离线打开的中国传统星图。** 沿外圈从角宿走到轸宿，或放大紫微垣，在北斗旁找到北极星。读到古人用「左枢」「右枢」标记宫门时，点一下星名就能看见它们的位置。
 
-An offline atlas of the Three Enclosures and the 28 Lunar Mansions with a local, time-aware all-sky view. The interface and notes are in Simplified Chinese.
+An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the Sun, Moon and five planets in your local sky, plan a night and keep a private observing journal. The interface and notes are in Simplified Chinese.
 
 [下载源码 ZIP](https://github.com/AnyLemon/guanxing/archive/refs/heads/main.zip) · [查看构建与离线包](https://github.com/AnyLemon/guanxing/actions/workflows/check.yml) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/AnyLemon/guanxing/issues)
 
@@ -24,6 +24,12 @@ An offline atlas of the Three Enclosures and the 28 Lunar Mansions with a local,
 用「换一颗」搜北极星，看看它在本地的高度。复位后上北下南、左东右西，圆心是天顶，外缘是地平线。点星名旁的书本图标，可回到传统星图阅读故事。[了解计算范围和时区](docs/OBSERVING.md)。
 
 在亮星列表上方点「今夜观测」，可对照目标星和月亮的高度曲线。选一个最低高度，按需勾选「仅月心在地平线下」。点绿色时段会选中该段目标最高的一分钟，再点「在星图查看此刻」就能预演当时的方向。
+
+## 用古名找行星
+
+搜索「太白」可以直接找到金星。点「日月五星」看同一时刻月亮、太阳和五颗行星的方向、高度和视星等。点一行就能在当地星空选中它。星盘上月亮的亮面随月相变化，圆盘大小与朝向均为示意。
+
+试着把地点设为北京、时间设为 2026 年 12 月 24 日 22 时 50 分。搜「启明」，打开「今夜观测」，保持最低高度 25°，把太阳高度上限从 −18° 调到 −6°。此时可以看到次日清晨金星达到条件的一段时间。天光可能影响实际可见度。太阳只提供日照曲线，请勿直视太阳。[观测安全说明](https://science.nasa.gov/eclipses/safety/)。
 
 ## 留下观测记录
 

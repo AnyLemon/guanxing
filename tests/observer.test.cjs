@@ -137,3 +137,47 @@ test('极昼无天文夜，极夜无太阳升落，允许多段时间和单分�
   const pieces = planner.windows([25,0,50,55,0].map(alt=>({alt,moon:-10,sun:-18})),25,true);
   assert.deepEqual(Array.from(pieces,p=>[p.first,p.last,p.peak]),[[0,0,0],[2,3,3]]);
 });
+
+// NASA/JPL Horizons, airless topocentric quantity 4. See docs/OBSERVING.md
+// for query parameters. No network connection is needed to run this check.
+test('日月五星在北京示例地点的地平角与 JPL Horizons 历史样本相符', () => {
+  const ms = Date.UTC(2024,1,29,14,30);
+  for (const [body, az, alt] of [
+    ['Moon',107.909569,-3.086561], ['Sun',313.144828,-48.504279],
+    ['Mercury',310.057753,-48.511692], ['Venus',345.913581,-66.242152],
+    ['Mars',353.409260,-68.025901], ['Jupiter',283.375597,6.370106],
+    ['Saturn',311.578986,-49.908204]
+  ]) {
+    const pos = tools.bodyAt(body,ms,tools.cities[0]);
+    close(pos.az,az,.01);
+    close(pos.alt,alt,.01);
+    close(Math.hypot(pos.x,pos.y),(90-pos.alt)/90);
+    assert.ok(Number.isFinite(pos.mag));
+    assert.ok(pos.fraction >= 0 && pos.fraction <= 1);
+  }
+});
+
+test('日月行星的逐分钟曲线与星图一致，换地点时重算，曙暮光可单独选择', () => {
+  const start = tools.instant('2026-12-24','12:00',480);
+  for (const site of [tools.cities[0],{lat:-33.8688,lon:151.2093,offset:660}]) {
+    for (const body of ['Moon','Sun','Venus','Jupiter']) {
+      const { samples } = planner.compute(start,site,{body});
+      for (const i of [0,197,651,1050,1440]) {
+        const sample = samples[i];
+        const at = tools.bodyAt(body,start + i * tools.minute,site);
+        close(sample.alt,at.alt);
+        close(sample.az,at.az);
+        if (body === 'Moon') close(sample.alt,sample.moon);
+        if (body === 'Sun') close(sample.alt,sample.sun);
+      }
+      if (site === tools.cities[0] && body === 'Venus') {
+        const dark = planner.windows(samples,25,false);
+        const dusk = planner.windows(samples,25,false,-6);
+        assert.equal(dark.length,0);
+        assert.equal(dusk.length,1);
+        assert.ok(samples[dusk[0].last].sun <= -6);
+        assert.ok(samples[dusk[0].last+1].sun > -6);
+      }
+    }
+  }
+});

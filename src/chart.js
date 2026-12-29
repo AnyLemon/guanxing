@@ -8,8 +8,9 @@ function createChart(canvas, catalog, onSelect, clock) {
   const tau = 2 * Math.PI;
   const serif = '"STZhongsong","Songti SC","SimSun",serif';
   const gold = '#f3cc80', pale = '#ffebbd';
-  const layers = { lines: true, grid: true, labels: true, extra: true };
-  const { stars, figures, namedStars, mansions } = catalog;
+  const layers = { lines: true, grid: true, labels: true, extra: true, bodies: true };
+  const { stars, figures, namedStars, mansions, bodies } = catalog;
+  const localTargets = [...bodies, ...namedStars];
   for (const s of stars.values()) {
     s.vector = clock.vector(s.ra, s.dec);
     const a = (s.ra - 60) * tau / 360, r = (90 - s.dec) / 150;
@@ -27,7 +28,7 @@ function createChart(canvas, catalog, onSelect, clock) {
   let hover = null, frame = 0;
   const labels = [];
   const isPrimary = f => local ? f === selected || f.kind === 'mansion' : area ? f.area === area : f.kind === 'mansion';
-  const visible = f => layers.extra || isPrimary(f);
+  const visible = f => f.kind === 'body' ? local && layers.bodies : layers.extra || isPrimary(f);
   function indexGeometry() {
     const items = area ? area.figures : mansions;
     const step = tau / items.length;
@@ -267,11 +268,39 @@ function createChart(canvas, catalog, onSelect, clock) {
       else circle(x, y, size, '#f1f6ff');
     }
     ctx.globalAlpha = 1;
-    if (local && sun.alt >= 0) {
-      const x = (sun.x*cos - sun.y*sin)*r + offsetX*radius;
-      const y = (sun.x*sin + sun.y*cos)*r + offsetY*radius;
-      glow(x, y, 32, gold);
-      circle(x, y, 6, pale, gold);
+    if (local) for (const s of bodies) {
+      s.u = (s.x*cos - s.y*sin)*r + offsetX*radius;
+      s.v = (s.x*sin + s.y*cos)*r + offsetY*radius;
+    }
+  }
+
+  // Schematic discs. The Moon shows its illuminated fraction, with the same
+  // left/right convention as the planner, independent of chart rotation.
+  function drawBody(s) {
+    const { u, v, body, color } = s;
+    if (s.alt < 0 || Math.hypot(u, v) > radius) return;
+    const r = body === 'Sun' || body === 'Moon' ? 6.3 : clamp(3.2 - .24*s.mag, 2.4, 4.6);
+    glow(u, v, r * (hover?.star === s || focused === s ? 6 : 4), color);
+    if (body === 'Moon') {
+      circle(u, v, r, '#273853', color, .8);
+      ctx.save();
+      ctx.translate(u, v);
+      if (!s.waxing) ctx.scale(-1, 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -tau/4, tau/4);
+      ctx.ellipse(0, 0, r*Math.abs(s.fraction*2-1), r, 0, tau/4, 3*tau/4, s.fraction < .5);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    } else {
+      circle(u, v, r, color, body === 'Sun' ? pale : '#fff4dc', .75);
+      if (body === 'Saturn') {
+        ctx.beginPath();
+        ctx.ellipse(u, v, r*1.85, r*.45, -.47, 0, tau);
+        ctx.strokeStyle = '#f1d79c';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
     }
   }
 
@@ -302,11 +331,12 @@ function createChart(canvas, catalog, onSelect, clock) {
   }
 
   function drawLabels() {
-    const marked = local && focused?.alt < 0 ? null : focused;
+    const marked = local && (focused?.alt < 0 || (focused?.body && !layers.bodies)) ? null : focused;
     labels.length = 0;
     const small = radius < 205;
     const h = small ? 11 : 13;
-    const points = layers.extra ? namedStars : namedStars.filter(s => visible(s.figure));
+    const points = local ? localTargets.filter(s => visible(s.figure) && s.alt >= 0) :
+      layers.extra ? namedStars : namedStars.filter(s => visible(s.figure));
     const segments = layers.lines ? (area ? area.figures : mansions).flatMap(f => f.segments) : [];
     const directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
     // A segment crosses a label if their bounding boxes overlap and the
@@ -326,7 +356,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       if (u*u + v*v > radius * radius) return;
       ctx.font = (active ? h + 1 : h) + 'px ' + serif;
       const w = ctx.measureText(text).width;
-      const gap = active ? 14 : 8;
+      const gap = active ? 14 : star.body ? 10 : 8;
       // Prefer a close placement that leaves both circled and ordinary stars visible.
       let best = null;
       for (const [dx, dy] of directions) {
@@ -350,7 +380,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#061325c4';
       ctx.strokeText(text, x, y);
-      ctx.fillStyle = active ? '#ffe0a5' : '#c5d6ed';
+      ctx.fillStyle = active ? '#ffe0a5' : star.color || '#c5d6ed';
       ctx.fillText(text, x, y);
     }
     if (marked) {
@@ -363,6 +393,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       for (const s of selected.members) if (s !== marked) label(s, starName(s), false);
     }
     if (local) {
+      if (layers.bodies) for (const s of bodies) if (s !== marked) label(s, s.name, false);
       const markedFigures = new Set();
       for (const s of brightStars) {
         if (s === marked || !visible(s.figure) || s.alt < 0 || (s.figure === selected && scale >= 2) ||
@@ -414,7 +445,11 @@ function createChart(canvas, catalog, onSelect, clock) {
     drawField();
     for (const f of figures) if (!isPrimary(f)) drawFigure(f);
     for (const f of figures) if (isPrimary(f) && f !== selected) drawFigure(f);
-    if (selected !== area) drawFigure(selected);
+    if (selected !== area && selected.kind !== 'body') drawFigure(selected);
+    if (local && layers.bodies) {
+      for (const s of bodies) if (s !== focused) drawBody(s);
+      if (focused?.body) drawBody(focused);
+    }
     drawLabels();
     ctx.restore();
     drawIndex();
@@ -504,7 +539,8 @@ function createChart(canvas, catalog, onSelect, clock) {
     local = !!site;
     if (local) {
       const matrix = clock.rotation(ms, site);
-      sun = clock.bodyAt('Sun', ms, site);
+      for (const s of bodies) Object.assign(s, clock.bodyAt(s.body, ms, site));
+      sun = bodies.find(s => s.body === 'Sun');
       for (const s of stars.values()) clock.project(s.vector, matrix, s);
       // Defer decorative density until the user stops moving the slider.
       horizonFog.width = 0;
@@ -534,7 +570,7 @@ function createChart(canvas, catalog, onSelect, clock) {
     }
     const hitLabel = labels.find(b => Math.abs(x - b.x) <= b.w/2 + 2 && Math.abs(y - b.y) <= b.h/2 + 1);
     let nearest = null, distance = touch ? 16 : 9;
-    for (const s of namedStars) {
+    for (const s of local ? localTargets : namedStars) {
       if (!visible(s.figure) || (local && s.alt < 0)) continue;
       const delta = Math.hypot(s.u - x, s.v - y);
       if (delta < distance && Math.hypot(s.u, s.v) <= radius) {
@@ -636,6 +672,7 @@ function createChart(canvas, catalog, onSelect, clock) {
   for (const checkbox of document.querySelectorAll('[data-layer]')) {
     checkbox.onchange = () => {
       layers[checkbox.dataset.layer] = checkbox.checked;
+      clearHover();
       redraw();
     };
   }

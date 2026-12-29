@@ -1,6 +1,6 @@
 'use strict';
 
-function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
+function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updateBookmark }) {
   const key = 'guanxing.site.v1';
   const staticLabel = $('sky').getAttribute('aria-label');
   let site = clock.cities[0], ms = 0, live = true, timer, active = false, target;
@@ -19,9 +19,17 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
   const now = () => Math.floor(Date.now()/clock.minute) * clock.minute;
   function showTarget() {
     const { alt, az, mag, name, alias } = target;
-    $('target-name').textContent = alias && target.figure.members.length > 1 ? alias + ' · ' + name : alias || name;
-    $('target-status').textContent = alt < 0 ? '地平线下 · 此刻不可见' :
+    const planet = target.body && !['Moon', 'Sun'].includes(target.body);
+    $('target-name').textContent = planet ? name + ' · ' + target.aliases[0] :
+      alias && target.figure.members.length > 1 ? alias + ' · ' + name : alias || name;
+    $('body-fav').hidden = !target.body;
+    $('target-info').title = target.body ? '查看日月五星' : '前往图鉴';
+    $('night-plan').firstChild.textContent = target.body === 'Sun' ? '日照曲线' : '今夜观测';
+    updateBookmark();
+    const status = alt < 0 ? '地平线下 · 此刻不可见' :
       (az === null ? '天顶' : clock.direction(az) + '方') + (alt < 10 ? ' · 贴近地平线' : ' · 地平线上');
+    $('target-status').textContent = status + (target.body === 'Sun' ? ' · 请勿直视' :
+      target.body === 'Moon' ? ' · 照亮 ' + Math.round(target.fraction*100) + '%' : '');
     $('target-status').classList.toggle('below', alt < 0);
     $('bearing').textContent = degrees(az != null && az >= 359.95 ? 0 : az);
     $('altitude').textContent = degrees(alt);
@@ -32,6 +40,8 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
   }
   function select(star, keepView = false) {
     target = star;
+    if (star.body && !$('show-bodies').checked) $('show-bodies').click();
+    if (!active) return open();
     chart.select(star.figure, star, keepView);
     showTarget();
   }
@@ -93,6 +103,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
     $('enclosures').setAttribute('aria-pressed', 'false');
     $('sky').setAttribute('aria-label', '当地星空，复位后上北下南，左东右西。左右键调整一小时，数字零复位。');
     $('grid-label').textContent = '地平网格';
+    $('bodies-layer').hidden = false;
     refresh();
   }
   function close() {
@@ -104,6 +115,7 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
     $('local-sky').setAttribute('aria-pressed', 'false');
     $('sky').setAttribute('aria-label', staticLabel);
     $('grid-label').textContent = '赤道网格';
+    $('bodies-layer').hidden = true;
     chart.setHorizon(null, null);
   }
   document.addEventListener('visibilitychange', () => {
@@ -112,11 +124,13 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
   });
   $('local-sky').onclick = open;
   $('target-info').onclick = () => {
+    if (target.body) return openLibrary(false, 'body');
     close();
     showEntry(target.figure, target);
     $('title').focus({preventScroll: true});
   };
   $('find-star').onclick = () => openLibrary(true);
+  $('solar-list').onclick = () => openLibrary(false, 'body');
   $('earlier').onclick = () => setTime(ms - clock.hour);
   $('later').onclick = () => setTime(ms + clock.hour);
   $('now').onclick = () => { live = true; refresh() };
@@ -218,14 +232,15 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary }) {
     refresh();
   };
 
-  function snapshot() {
-    return { site: { ...site }, ms: active ? ms : now(), target };
+  function snapshot(resume = false) {
+    return { site: { ...site }, ms: active || (resume && !live) ? ms : now(), target };
   }
   function replay(star, time, place) {
     if (place) site = place;
     ms = time;
     live = false;
     target = star;
+    if (star.body && !$('show-bodies').checked) $('show-bodies').click();
     chart.reset();
     if (active) refresh();
     else open();

@@ -56,9 +56,9 @@ window.addEventListener('resize', paintDusk);
 const catalog = createCatalog(SKY, LORE, ATLAS);
 const skyClock = createObserverTools(Astronomy);
 const chart = createChart($('sky'), catalog, choose, skyClock);
-const localSky = createLocalSky({ $, chart, clock: skyClock, notify, showEntry: choose, openLibrary });
+const localSky = createLocalSky({ $, chart, clock: skyClock, notify, showEntry: choose, openLibrary, updateBookmark });
 let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
-let onlySaved = false, browseAtlas = false, messageTimer;
+let onlySaved = false, bookMode = 'mansion', messageTimer;
 const collection = createCollection(catalog, skyClock, () => localStorage);
 const favorites = collection.favorites;
 function notify(text) {
@@ -67,14 +67,19 @@ function notify(text) {
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => { $('notice').hidden = true }, 2300);
 }
-function updateBookmark() {
-  const saved = favorites.has(selected.id);
-  $('fav').setAttribute('aria-pressed', String(saved));
-  $('fav').title = saved ? '取消收藏' : '收藏';
-  $('fav').setAttribute('aria-label', $('fav').title);
+function bookmarkEntry() {
+  return localSky.active && localSky.target?.body ? localSky.target.figure : selected;
 }
-$('fav').onclick = () => {
-  const { id, title } = selected;
+function updateBookmark() {
+  const entry = bookmarkEntry();
+  const button = $(entry.kind === 'body' ? 'body-fav' : 'fav');
+  const saved = favorites.has(entry.id);
+  button.setAttribute('aria-pressed', String(saved));
+  button.title = saved ? '取消收藏' : '收藏';
+  button.setAttribute('aria-label', button.title);
+}
+$('body-fav').onclick = $('fav').onclick = () => {
+  const { id, title } = bookmarkEntry();
   const saved = collection.toggle(id);
   updateBookmark();
   if (saved) notify(favorites.has(id) ? '已收藏' + title : '已取消收藏');
@@ -137,6 +142,7 @@ function showFigure(entry, star) {
 }
 
 function choose(entry, star = null, keepView = false) {
+  if (entry.kind === 'body') return localSky.select(entry.main, keepView);
   if (localSky.active) {
     if (entry.kind !== 'area') return localSky.select(star || entry.main, keepView);
     localSky.close();
@@ -204,7 +210,10 @@ function resultButton({entry, star}) {
   const button = document.createElement('button');
   const small = document.createElement('small');
   const stellar = star || entry.main;
-  if (star && (entry.kind === 'figure' || star.alias)) {
+  if (entry.kind === 'body') {
+    button.append(stellar.name);
+    small.textContent = stellar.body === 'Moon' || stellar.body === 'Sun' ? stellar.body : stellar.aliases[0];
+  } else if (star && (entry.kind === 'figure' || star.alias)) {
     button.append(star.name);
     small.textContent = star.aliasText || star.mag.toFixed(2) + ' 等';
   } else {
@@ -217,6 +226,32 @@ function resultButton({entry, star}) {
   button.onclick = () => { $('library').close(); choose(entry, star) };
   return button;
 }
+function bodyList(matches) {
+  const { site, ms } = localSky.snapshot(true);
+  const { date, time } = skyClock.civil(ms, site.offset);
+  const stamp = document.createElement('p');
+  stamp.className = 'body-stamp';
+  stamp.textContent = [site.name, date, time, skyClock.zone(site.offset)].join(' · ');
+  matches.append(stamp);
+  for (const obj of catalog.bodies) {
+    const button = resultButton({ entry:obj.figure });
+    button.className = 'body-row';
+    button.style.setProperty('--accent', obj.color);
+    const { alt, az, mag } = skyClock.bodyAt(obj.body, ms, site);
+    const position = document.createElement('span');
+    position.textContent = (alt < 0 ? '地平线下' : az === null ? '天顶' : skyClock.direction(az)) +
+      '  ' + alt.toFixed(1) + '°';
+    position.classList.toggle('below', alt < 0);
+    const brightness = document.createElement('span');
+    brightness.textContent = mag.toFixed(1) + ' 等';
+    button.append(position, brightness);
+    matches.append(button);
+  }
+  const tip = document.createElement('p');
+  tip.className = 'body-stamp';
+  tip.textContent = '点选后在当地星空定位。高度为几何值，地平线上方也可能受天光影响。请勿直视太阳。';
+  matches.append(tip);
+}
 function filterLibrary() {
   const query = $('query').value.trim();
   const matches = $('matches');
@@ -224,8 +259,9 @@ function filterLibrary() {
   matches.scrollTop = 0;
   $('saved').setAttribute('aria-pressed', onlySaved);
   $('book-modes').hidden = onlySaved || !!query;
-  $('book-mansions').setAttribute('aria-pressed', !browseAtlas);
-  $('book-enclosures').setAttribute('aria-pressed', browseAtlas);
+  $('book-mansions').setAttribute('aria-pressed', bookMode === 'mansion');
+  $('book-enclosures').setAttribute('aria-pressed', bookMode === 'figure');
+  $('book-bodies').setAttribute('aria-pressed', bookMode === 'body');
   function append(title, color, results, wide = false) {
     if (!results.length) return;
     const h = document.createElement('h3'), grid = document.createElement('section');
@@ -241,7 +277,9 @@ function filterLibrary() {
     const items = query ? catalog.search(query) : [...favorites].map(id => ({ entry: catalog.byId.get(id) }));
     const results = items.filter(r => !onlySaved || favorites.has(r.entry.id));
     append(onlySaved ? '我的收藏' : '查找结果', '#e5c18a', results, true);
-  } else if (browseAtlas) {
+  } else if (bookMode === 'body') {
+    bodyList(matches);
+  } else if (bookMode === 'figure') {
     for (const area of catalog.areas) {
       const heading = document.createElement('button');
       heading.className = 'group-link';
@@ -265,17 +303,19 @@ function filterLibrary() {
     matches.append(p);
   }
 }
-function openLibrary(search) {
+function openLibrary(search, mode) {
   onlySaved = false;
-  browseAtlas = (localSky.active ? localSky.target.figure : selected).kind !== 'mansion';
+  const kind = (localSky.active ? localSky.target.figure : selected).kind;
+  bookMode = mode || (kind === 'area' ? 'figure' : kind);
   $('query').value = '';
   filterLibrary();
   $('library').showModal();
   $('library').scrollTop = 0;
   if (search) $('query').focus();
 }
-$('book-mansions').onclick = () => { browseAtlas = false; filterLibrary() };
-$('book-enclosures').onclick = () => { browseAtlas = true; filterLibrary() };
+$('book-mansions').onclick = () => { bookMode = 'mansion'; filterLibrary() };
+$('book-enclosures').onclick = () => { bookMode = 'figure'; filterLibrary() };
+$('book-bodies').onclick = () => { bookMode = 'body'; filterLibrary() };
 $('browse').onclick = () => openLibrary(false);
 $('search').onclick = () => openLibrary(true);
 $('query').oninput = filterLibrary;

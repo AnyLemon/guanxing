@@ -42,6 +42,7 @@
           <label><input type="checkbox" data-layer="labels" checked>星名标注</label>
           <label><input type="checkbox" data-layer="grid" checked><span id="grid-label">赤道网格</span></label>
           <label><input type="checkbox" data-layer="extra" checked>其他星官</label>
+          <label id="bodies-layer" hidden><input id="show-bodies" type="checkbox" data-layer="bodies" checked>日月五星</label>
         </div>
         <b></b>
         <button id="minus" aria-label="缩小" title="缩小 (−)"><i data-icon="minus"></i></button>
@@ -104,7 +105,10 @@
       <div class="rule"><span></span></div>
       <div class="target-line"><span>观测目标</span><button id="write-entry"><i data-icon="journal"></i>记一笔</button><button id="find-star"><i data-icon="search"></i>换一颗</button></div>
       <div id="reading" aria-live="polite">
-        <button id="target-info" title="前往图鉴"><span id="target-name"></span><i data-icon="book"></i></button>
+        <div class="target-heading">
+          <button id="target-info" title="前往图鉴"><span id="target-name"></span><i data-icon="book"></i></button>
+          <button id="body-fav" hidden aria-pressed="false" title="收藏" aria-label="收藏"><i data-icon="bookmark"></i></button>
+        </div>
         <p id="target-status"></p>
         <div id="coordinates">
           <span>方位角<strong id="bearing"></strong></span>
@@ -113,7 +117,7 @@
         </div>
       </div>
       <div class="rule"><span></span></div>
-      <div class="target-line"><h3>高空亮星</h3><button id="night-plan">今夜观测<i data-icon="right"></i></button></div>
+      <div class="target-line"><h3>高空亮星</h3><button id="solar-list">日月五星</button><button id="night-plan">今夜观测<i data-icon="right"></i></button></div>
       <div id="high-stars"></div>
     </article>
   </main>
@@ -189,7 +193,7 @@
     </div>
     <div class="readouts">
       <span id="sample-time"></span><span><span id="night-star"></span> <strong id="sample-star"></strong></span>
-      <span>月亮 <strong id="sample-moon"></strong></span>
+      <span><span id="reference-name">月亮</span> <strong id="sample-moon"></strong></span>
     </div>
     <div class="plot">
       <svg id="track" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-label="从正午到次日正午的目标星和月亮高度图" role="img">
@@ -204,12 +208,13 @@
       <input id="plan-minute" type="range" min="0" max="1439" value="720" aria-label="预览时刻">
       <div class="marks"><span>12时</span><span>18时</span><span>次日 0时</span><span>6时</span><span>12时</span></div>
     </div>
-    <div class="filter-night">
+    <div class="filter-night" id="night-filters">
       <label>最低高度 <select id="min-alt"><option>0</option><option>15</option><option selected>25</option><option>30</option><option>45</option><option>60</option></select> °</label>
-      <label class="inline-check"><input type="checkbox" id="moon-free">仅月心在地平线下</label>
+      <label>太阳不高于 <select id="max-sun"><option value="-18">−18°</option><option value="-12">−12°</option><option value="-6">−6°</option></select></label>
+      <label class="inline-check" id="lunar-filter"><input type="checkbox" id="moon-free">仅月心在地平线下</label>
     </div>
     <div id="windows" aria-live="polite"></div>
-    <p class="hint">深色为天文夜，太阳中心不高于 −18°。点绿色时段可预览目标最高的一分钟。虚线为月亮，低于地平线的部分省略。月出月落按月缘并计入折射，与月心过地平线有几分钟差异。未考虑天气和遮挡。</p>
+    <p class="hint"><span id="plan-hint"></span>深色为天文夜，太阳中心不高于 −18°。图中省略地平线下的部分。日月升落按上缘并计入折射，与中心过地平线有几分钟差异。未考虑天气和遮挡。</p>
     <button id="jump-time" class="gold-button">在星图查看此刻</button>
   </dialog>
   <dialog id="location" aria-labelledby="location-title">
@@ -236,11 +241,12 @@
   </dialog>
   <dialog id="library" aria-labelledby="library-title">
     <div class="dialog-head"><h2 id="library-title">星宿图鉴</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
-    <div class="filter"><label><i data-icon="search"></i><input id="query" type="search" placeholder="星官、星名、拼音或 HIP 编号" aria-label="搜索图鉴" autocomplete="off"></label>
+    <div class="filter"><label><i data-icon="search"></i><input id="query" type="search" placeholder="星名、行星、拼音或 HIP 编号" aria-label="搜索图鉴" autocomplete="off"></label>
       <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>收藏</button></div>
     <div id="book-modes" role="group" aria-label="图鉴分类">
       <button id="book-mansions" aria-pressed="true">二十八宿</button>
       <button id="book-enclosures" aria-pressed="false">三垣星官</button>
+      <button id="book-bodies" aria-pressed="false">日月五星</button>
     </div>
     <div id="matches"></div>
   </dialog>
@@ -260,7 +266,10 @@
       <p>传统星图以北天极为中心，采用等距方位投影，从星表的 8,872 颗恒星中绘出赤纬 −60° 以北的 8,157 颗。坐标基准为 J2000.0。视星等数值越小，星星越亮。</p>
       <h3>查看当地星空</h3>
       <p>点城市设置地点、时区和时间，默认示例为北京。拖时间轴可预览一天，左右按钮跨小时移动，点「回到现在」恢复实时。地图朝天看，复位后北在上、东在左，圆心为天顶，外缘为地平线。网格每圈相差 15°。方位角从北向东量起。</p>
-      <p>当地星空按整分钟更新，显示地平线以上的星表成员，白天也会画出星点供学习。高度角为几何值，未计地形、云层、光污染、大气折射和恒星自行。金色圆盘代表太阳。位置由本机计算，只有主动勾选才在浏览器记住观测地。</p>
+      <p>当地星空按整分钟更新，显示地平线以上的天体，白天也会画出星点供学习。高度角为几何值，未计地形、云层、光污染、大气折射和恒星自行。位置由本机计算，只有主动勾选才在浏览器记住观测地。</p>
+      <h3>日月五星</h3>
+      <p>在图鉴点「日月五星」或直接搜索“太白”“荧惑”等<a href="https://xao.cas.cn/xwdt/kxpj/202404/t20240426_7135733.html" target="_blank" rel="noopener noreferrer">古名</a>，可查看太阳、月亮和五颗行星。圆盘大小、颜色与土星环均为示意。月相右亮表示盈，左亮表示亏，不表示实际朝向。</p>
+      <p>「今夜观测」默认只筛选天文夜。寻找低空行星时，可将太阳高度上限改为 −12° 或 −6°，纳入部分曙暮光。绿色时段只反映几何条件。太阳仅用于位置和昼夜参考，请勿直视太阳或用未配专用太阳滤镜的望远镜、相机对准太阳。参见 <a href="https://science.nasa.gov/eclipses/safety/" target="_blank" rel="noopener noreferrer">NASA 观测安全说明</a>。</p>
       <p>天文计算采用 <a href="https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js" target="_blank" rel="noopener noreferrer">Astronomy Engine 2.1.19</a>（Don Cross，MIT 许可），保留原始授权声明。</p>
       <p>二十八宿以四色区分四象，三垣总览突出本组星官。选中星官后以金色高亮。连线采用一种现代整理版本，古籍中的星数可能不同，带问号的星名表示原始资料存疑。星盘之外的星光、山水、四象和楼阁为装饰插画。</p>
       <h3>资料与许可</h3>
@@ -272,7 +281,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.5.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.6.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>

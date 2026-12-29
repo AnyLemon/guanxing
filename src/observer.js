@@ -69,13 +69,19 @@ function createObserverTools(astro) {
     out.y = d > 1e-12 ? -radius * n/d : u < 0 ? 2 : 0;
     return out;
   }
-  function bodyAt(body, ms, site) {
-    const date = new Date(ms), obs = observer(site);
+  function bodyDirection(body, date, obs) {
     const eq = astro.Equator(body, date, obs, true, true);
     const hor = astro.Horizon(date, obs, eq.ra, eq.dec);
-    const r = (90 - hor.altitude) / 90, a = hor.azimuth * DEG;
-    return { alt: hor.altitude, az: hor.azimuth, x: -r * Math.sin(a), y: -r * Math.cos(a) };
+    return { alt:hor.altitude, az:Math.abs(hor.altitude) < 90 ? hor.azimuth : null };
+  }
+  function bodyAt(body, ms, site) {
+    const time = astro.MakeTime(new Date(ms));
+    const { alt, az } = bodyDirection(body, time, observer(site));
+    const r = (90 - alt) / 90, a = (az ?? 0) * DEG;
+    const { mag, phase_fraction } = astro.Illumination(body, time);
+    return { alt, az, mag, x:-r*Math.sin(a), y:-r*Math.cos(a),
+      fraction:phase_fraction, waxing:body === 'Moon' && astro.MoonPhase(time) < 180 };
   }
   return { minute, hour, day, cities, validSite, civil, instant, bounds, zone,
-    direction, light, observer, rotation, vector, project, bodyAt };
+    direction, light, observer, rotation, vector, project, bodyAt, bodyDirection };
 }

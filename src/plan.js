@@ -7,34 +7,44 @@ function createPlanner(astro, clock) {
     const { date } = clock.civil(ms - 12 * clock.hour, offset);
     return clock.instant(date, '12:00', offset);
   }
-  function compute(start, site, star) {
+  let cache;
+  function night(start, site) {
+    const key = [start, site.lat, site.lon].join('/');
+    if (key === cache?.key) return cache;
     const obs = clock.observer(site);
-    const direction = clock.vector(star.ra, star.dec);
-    const samples = [];
+    const frames = [];
     for (let i = 0; i <= 1440; i++) {
       const ms = start + i * clock.minute;
       const time = astro.MakeTime(new Date(ms));
-      const basis = astro.Rotation_EQJ_HOR(time, obs).rot;
-      const target = clock.project(direction, basis);
-      function elevation(body) {
-        const eq = astro.Equator(body, time, obs, true, true);
-        return astro.Horizon(time, obs, eq.ra, eq.dec).altitude;
-      }
-      samples.push({ ms, alt: target.alt, az: target.az, sun: elevation('Sun'), moon: elevation('Moon') });
+      frames.push({ ms, time, Sun:clock.bodyDirection('Sun', time, obs), Moon:clock.bodyDirection('Moon', time, obs) });
     }
     function riseSet(body, sign) {
       const event = astro.SearchRiseSet(body, obs, sign, new Date(start), 1);
       return event && event.date.getTime() < start + clock.day ? event.date.getTime() : null;
     }
-    return { start, samples, sunset: riseSet('Sun', -1), sunrise: riseSet('Sun', 1),
+    const events = { sunset: riseSet('Sun', -1), sunrise: riseSet('Sun', 1),
       moonrise: riseSet('Moon', 1), moonset: riseSet('Moon', -1) };
+    cache = { key, obs, frames, events };
+    return cache;
   }
-  function windows(samples, minimum, moonless) {
+  function compute(start, site, star) {
+    const { frames, obs, events } = night(start, site);
+    const vector = star.body ? null : clock.vector(star.ra, star.dec);
+    const samples = frames.map(frame => {
+      // Reuse the same minute's Moon and Sun, never freeze a planet at noon.
+      const target = star.body
+        ? frame[star.body] ??= clock.bodyDirection(star.body, frame.time, obs)
+        : clock.project(vector, frame.basis ??= astro.Rotation_EQJ_HOR(frame.time, obs).rot);
+      return { ms:frame.ms, alt:target.alt, az:target.az, sun:frame.Sun.alt, moon:frame.Moon.alt };
+    });
+    return { start, samples, ...events };
+  }
+  function windows(samples, minimum, moonless, maxSun = -18) {
     const result = [];
     let segment;
     for (const [i, sample] of samples.entries()) {
       if (i >= 1440) break;
-      if (sample.sun > -18 || sample.alt < minimum || (moonless && sample.moon >= 0)) {
+      if (sample.sun > maxSun || sample.alt < minimum || (moonless && sample.moon >= 0)) {
         segment = null;
         continue;
       }
@@ -78,7 +88,7 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
   }
   function draw() {
     $('star-path').setAttribute('d', path('alt'));
-    $('moon-path').setAttribute('d', path('moon'));
+    $('moon-path').setAttribute('d', path(state.target.body === 'Moon' ? 'sun' : 'moon'));
     // Show each interval of astronomical night, including polar nights.
     let dark = '';
     for (const item of planner.windows(plan.samples, -90, false)) {
@@ -94,7 +104,7 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
     $('cursor').setAttribute('x2', index);
     $('sample-time').textContent = time(point.ms);
     $('sample-star').textContent = point.alt.toFixed(1) + '°';
-    $('sample-moon').textContent = point.moon.toFixed(1) + '°';
+    $('sample-moon').textContent = (state.target.body === 'Moon' ? point.sun : point.moon).toFixed(1) + '°';
     $('sample-light').textContent = clock.light(point.sun);
     const phase = planner.phase(point.ms);
     $('lunar').textContent = phase.name + ' · 照亮 ' + (phase.fraction*100).toFixed(0) + '%';
@@ -107,15 +117,21 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
 
   function filter() {
     const min = +$('min-alt').value;
-    const noMoon = $('moon-free').checked;
-    marks = planner.windows(plan.samples, min, noMoon);
+    const limit = +$('max-sun').value;
+    const noMoon = $('moon-free').checked && state.target.body !== 'Moon';
+    const solar = state.target.body === 'Sun';
+    marks = solar ? [] : planner.windows(plan.samples, min, noMoon, limit);
     $('band-path').setAttribute('d', marks.map(m =>
       'M' + m.first + ' 86H' + (m.last + 1) + 'V90H' + m.first + 'Z').join(' '));
     $('windows').replaceChildren();
+    if (solar) {
+      $('windows').textContent = '太阳位置仅作昼夜参考。请勿直视太阳或通过未配专用太阳滤镜的光学设备观看太阳。';
+      return;
+    }
     if (!marks.length) {
-      const dark = plan.samples.slice(0,1440).filter(s => s.sun <= -18);
-      $('windows').textContent = !dark.length ? '这一天太阳未降至 −18°，没有天文夜。' :
-        !dark.some(s => s.alt >= min) ? '天文夜内目标未达到所选高度。' : '目标符合高度时，月心一直在地平线上。';
+      const dark = plan.samples.slice(0,1440).filter(s => s.sun <= limit);
+      $('windows').textContent = !dark.length ? '这一天太阳未降至所选高度。' :
+        !dark.some(s => s.alt >= min) ? '符合天光条件时，目标未达到所选高度。' : '目标符合高度时，月心一直在地平线上。';
       return;
     }
     for (const m of marks) {
@@ -144,6 +160,14 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
   }
   $('night-plan').onclick = () => {
     state = getState();
+    const lunar = state.target.body === 'Moon', solar = state.target.body === 'Sun';
+    const reference = lunar ? '太阳' : '月亮';
+    $('plan-title').textContent = solar ? '日照曲线' : '今夜观测';
+    $('reference-name').textContent = reference;
+    $('track').setAttribute('aria-label', '从正午到次日正午的' + (state.target.alias || state.target.name) + '和' + reference + '高度图');
+    $('plan-hint').textContent = '虚线为' + reference + '。' + (solar ? '' : '点绿色时段可预览目标最高的一分钟。');
+    $('night-filters').hidden = solar;
+    $('lunar-filter').hidden = lunar;
     const [lo, hi] = clock.bounds(state.site.offset);
     // Clamp only at the two outer dates, where a complete night won't fit.
     const first = lo + 12*clock.hour, last = hi + clock.minute - 36*clock.hour;
@@ -155,7 +179,7 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
   };
   $('previous-night').onclick = () => load(plan.start - clock.day);
   $('next-night').onclick = () => load(plan.start + clock.day);
-  $('min-alt').onchange = $('moon-free').onchange = filter;
+  $('min-alt').onchange = $('max-sun').onchange = $('moon-free').onchange = filter;
   $('plan-minute').oninput = () => cursor(+$('plan-minute').value);
   svg.onclick = event => {
     const box = svg.getBoundingClientRect();

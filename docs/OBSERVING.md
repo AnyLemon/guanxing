@@ -20,18 +20,34 @@
 
 恒星坐标变换包含岁差和章动，未修正恒星自行、视差或大气折射。观测地海拔按零处理，地平线按理想水平面计算。天气、月光、光污染和地形会改变实际可见程度。
 
+## 日月五星
+
+图鉴中的「日月五星」列出所选时刻的太阳、月亮和五颗行星。用 [Astronomy Engine 的 Equator](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#Equator) 计算观测地的当日视赤经、视赤纬，再用 [Horizon](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#Horizon) 转为不含折射的地平坐标。视星等采用引擎给出的地心估算值，未作大气消光修正。圆盘尺寸、颜色、土星环和月面朝向均为示意。
+
+| 目标 | 可以检索的古称 |
+| --- | --- |
+| 水星 | 辰星 |
+| 金星 | 太白、启明、长庚 |
+| 火星 | 荧惑 |
+| 木星 | 岁星 |
+| 土星 | 镇星、填星 |
+
+古称参考中国科学院新疆天文台[《“五星出东方利中国”里的天文奥秘》](https://xao.cas.cn/xwdt/kxpj/202404/t20240426_7135733.html)。程序只绘制太阳位置和日照曲线，不提供太阳的观测时段。请勿直视太阳，也请勿使用未配专用太阳滤镜的望远镜、相机等光学设备观看太阳。详见 [NASA 观测安全说明](https://science.nasa.gov/eclipses/safety/)。
+
 ## 今夜观测如何筛选
 
 一晚从观测地中午 12 时到次日 12 时，午夜以后的时间归前一晚。选择日期范围的边界时取最近的完整夜晚。图表按五分钟间隔连线，时间滑块和筛选按整分钟取样。绿色时段两端均包含，条件如下。
 
-- 太阳中心的几何高度不高于 −18°。
+- 太阳中心的几何高度不高于选定上限。默认 −18°，也可选 −12° 或 −6°。深色背景始终代表天文夜。
 - 目标达到所选最低高度，默认 25°。
-- 勾选「仅月心在地平线下」时，月心的几何高度低于 0°。
+- 勾选「仅月心在地平线下」时，月心的几何高度低于 0°。以月亮为目标时，忽略这一项，图中虚线改为太阳。
 
 每段取目标最高的一分钟供预览，与天气、实地遮挡和光害无关。高纬地区可能整夜没有天文夜，或 24 小时没有日出、日落。缺失事件显示为横线。日月升落采用 [SearchRiseSet](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#SearchRiseSet) 计算上缘与标准折射，月心跨过几何地平线的时刻会有差异。
 
 月相图以右亮表示盈、左亮表示亏，展示比例，不模拟所在地的倾斜角。照亮比例取自 [Illumination](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#Illumination)，月相名称以日月黄经差近似分段，不用于确定朔望的精确时刻。
 
 ## 依赖复核
+
+[位置测试](../tests/observer.test.cjs)采用 [NASA JPL Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) 的历史参考数值。查询时间为 2024-02-29 14:30 UTC，地点为东经 116.4°、北纬 39.9°、海拔 0 千米。目标编号依次为 301、10、199、299、499、599、699。请求采用 `EPHEM_TYPE=OBSERVER`、`CENTER=coord@399`、`COORD_TYPE=GEODETIC`、`QUANTITIES=4` 和 `APPARENT=AIRLESS`。测试允许方位角和高度角各偏差 0.01°，仅核对这组样本。日常使用不会请求该接口。
 
 使用 npm 的 [astronomy-engine 2.1.19](https://registry.npmjs.org/astronomy-engine/-/astronomy-engine-2.1.19.tgz) 中原始 `package/astronomy.browser.min.js`。本地文件保留 MIT 许可和作者声明，SHA-256 为 `f41139a87941ea017ab902b954c9389fa27ea72083d7fab4971756d7769d14e6`。测试核对文件摘要、坐标系方向、独立球面三角公式、极区、时区与跨日行为。

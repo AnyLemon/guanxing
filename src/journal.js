@@ -63,7 +63,7 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
       if (result && item.result !== result) return false;
       if (!query) return true;
       const star = findTarget(item);
-      const fields = [star.label, star.figure.title, 'HIP ' + star.hip, ...star.aliases, item.gear,
+      const fields = [star.label, star.figure.title, star.hip ? 'HIP ' + star.hip : '太阳系', ...star.aliases, item.gear,
         item.note, place(item)?.name, clock.civil(item.ms, item.offset).date];
       return fields.some(value => value?.toLowerCase().includes(query));
     }).sort((a, b) => b.ms - a.ms);
@@ -113,7 +113,7 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
     draft = { id, target:star.key, offset, lat:site?.lat, lon:site?.lon };
     $('editor-title').textContent = item ? '编辑记录' : '记一笔';
     $('entry-star').textContent = star.label;
-    $('entry-id').textContent = 'HIP ' + star.hip;
+    $('entry-id').textContent = star.body ? '太阳系' : 'HIP ' + star.hip;
     $('entry-date').value = date;
     $('entry-time').value = time;
     $('entry-zone').textContent = clock.zone(offset);
@@ -125,6 +125,7 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
     $('entry-place').textContent = site ? '保存这次观测的坐标（' + site.name + '）' : '';
     $('entry-tip').textContent = site ? '坐标仅保存在这条记录内。请确认时间为观测地的当地时间。' :
       '这条记录未保存坐标，回看时使用当前观测地。';
+    if (star.body === 'Sun') $('entry-tip').textContent = '请勿直视太阳。' + $('entry-tip').textContent;
     $('editor-status').textContent = collection.volatile.has('entries') ? transient : '';
     $('delete-entry').hidden = !item;
     initial = JSON.stringify(readForm());

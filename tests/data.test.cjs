@@ -107,7 +107,7 @@ test('每宿距星、图鉴代表星的 HIP 和星名对应，且都属于本宿
 test('三垣和其他星官按目录分组，概览、图鉴和星图共用成员与编号', () => {
   assert.deepEqual(Array.from(catalog.areas, a => a.title), Object.keys(groups));
   assert.deepEqual(Array.from(catalog.areas, a => a.members.length), [49, 36, 47, 28]);
-  assert.equal(catalog.byId.size, 64);
+  assert.equal([...catalog.byId.values()].filter(f => f.kind !== 'body').length, 64);
   assert.equal(catalog.figures.length, 60);
   for (const area of catalog.areas) {
     assert.equal(area.figures.map(f => f.name).join(' '), groups[area.title]);
@@ -162,6 +162,23 @@ test('所有具名星都可按中文名和 HIP 编号唯一定位，重名别称
     ['北极星', 11767], ['左枢', 75458], ['右枢', 68756], ['左执法', 60129], ['右执法', 57757],
     ['晋', 79043], ['瑶光', 67301], ['大火', 80763], ['牛郎星', 97649], ['ｈｉｐ ９１２６２', 91262]
   ]) assert.deepEqual(hips(query), [hip], query);
+});
+
+test('日月五星和古称定位为独立目标，不借用 HIP 编号', () => {
+  assert.equal(catalog.bodies.length, 7);
+  assert.equal(catalog.byId.size, 71);
+  assert.equal(catalog.targets.size, 329);
+  assert.equal(catalog.search('行星').length,5);
+  assert.equal(catalog.search('日月五星').length,7);
+  for (const [q, id] of [['启明','Venus'],['太白','Venus'],['mArS','Mars'],['shuǐ xīng','Mercury'],
+    ['辰星','Mercury'],['荧惑','Mars'],['月球','Moon'],['太阳','Sun'],['岁星','Jupiter'],['填星','Saturn']]) {
+    const [result] = catalog.search(q);
+    const key = 'body:' + id;
+    assert.equal(result.star,catalog.targets.get(key),q);
+    assert.equal(result.entry,catalog.byId.get(key));
+    assert.equal(result.star.hip,undefined);
+    assert.equal(result.star.body,id);
+  }
 });
 
 test('总览、拼音与星官查询不混淆北极和北极星', () => {

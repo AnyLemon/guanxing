@@ -292,6 +292,94 @@ async function check(browser, file) {
   await page.close();
 }
 
+async function checkBodies(browser) {
+  const page = await browser.newPage({viewport:{width:1440,height:900}});
+  const errors = [];
+  page.setDefaultTimeout(8000);
+  await page.context().setOffline(true);
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(pathToFileURL(resolve(__dirname, '../dist/观星-离线版.html')).href);
+  const search = async name => {
+    await page.click('#search');
+    await page.fill('#query',name);
+    await page.keyboard.press('Enter');
+  };
+  await page.click('#browse');
+  await page.click('#book-bodies');
+  assert.equal(await page.locator('#matches .body-row').count(),7);
+  await page.locator('.body-row').first().click();
+  assert.equal(await page.getAttribute('#local-sky','aria-pressed'),'true');
+  await page.click('#set-clock');
+  await page.fill('#day','2026-12-24');
+  await page.fill('#wall-time','22:50');
+  await page.click('#apply-site');
+  assert.equal(await page.textContent('#target-name'),'月亮');
+  assert.match(await page.textContent('#target-status'),/照亮 99%/);
+  await page.click('#night-plan');
+  assert.equal(await page.textContent('#sample-star'),await page.textContent('#altitude'));
+  assert.equal(await page.textContent('#reference-name'),'太阳');
+  assert(await page.isHidden('#moon-free'));
+  await page.keyboard.press('Escape');
+  // Select the plotted Mars disc, then hide the layer and try the same point.
+  const {x,y,width,height} = await page.locator('#sky').boundingBox();
+  const half = Math.min(width,height)/2;
+  const font = Math.min(20,Math.max(13,half/17));
+  const radius = half - font*1.7 - 15 - Math.round(font*1.88);
+  const mars = await page.evaluate(() => {
+    const tools = createObserverTools(Astronomy);
+    return tools.bodyAt('Mars', Date.UTC(2026,11,24,14,50),tools.cities[0]);
+  });
+  const clickMars = () => page.mouse.click(x+width/2+radius*mars.x,y+height/2+radius*mars.y);
+  await clickMars();
+  assert.match(await page.textContent('#target-name'),/火星 · 荧惑/);
+  await page.click('#high-stars button');
+  await page.click('#layers');
+  await page.uncheck('#show-bodies');
+  await page.keyboard.press('Escape');
+  await clickMars();
+  assert.doesNotMatch(await page.textContent('#target-name'),/火星/);
+  await search('太白');
+  assert.match(await page.textContent('#target-name'),/金星/);
+  assert(await page.isChecked('#show-bodies'));
+  await page.click('#night-plan');
+  assert.equal(await page.locator('#windows button').count(),0);
+  await page.selectOption('#max-sun','-6');
+  await page.click('#windows button');
+  const peak = await page.textContent('#sample-star');
+  await page.click('#jump-time');
+  assert.equal(await page.textContent('#altitude'),peak);
+  await page.click('#body-fav');
+  await page.click('#write-entry');
+  assert.equal(await page.textContent('#entry-id'),'太阳系');
+  await page.click('#save-entry');
+  await page.reload();
+  await page.click('#open-journal');
+  await page.fill('#journal-query','启明');
+  await page.getByRole('button',{name:'回看星图'}).click();
+  assert.match(await page.textContent('#target-name'),/金星/);
+  assert.equal(await page.getAttribute('#body-fav','aria-pressed'),'true');
+  await page.click('#mansions');
+  await page.click('#browse');
+  await page.click('#saved');
+  await page.click('#matches button');
+  assert.equal(await page.textContent('#altitude'),peak);
+  await page.setViewportSize({width:320,height:660});
+  await page.click('#solar-list');
+  assert(await page.locator('#matches').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await page.locator('.body-row').nth(1).click();
+  await page.click('#night-plan');
+  assert.equal(await page.textContent('#plan-title'),'日照曲线');
+  assert(await page.isHidden('#min-alt'));
+  assert.equal(await page.locator('#windows button').count(),0);
+  assert.match(await page.textContent('#windows'),/请勿直视/);
+  await page.keyboard.press('Escape');
+  await page.click('#enclosures');
+  assert.equal(await page.textContent('#title'),'紫微垣');
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('日月五星、天光筛选和目标保存验证通过');
+}
+
 async function checkJournal(browser) {
   const page = await browser.newPage({ viewport:{width:375,height:812} });
   const errors = [];
@@ -508,6 +596,7 @@ async function checkPages(browser) {
   try {
     for (const file of ['index.html', 'dist/site/index.html', 'dist/观星-离线版.html']) await check(browser, file);
     await checkTouch(browser);
+    await checkBodies(browser);
     await checkJournal(browser);
     await checkPages(browser);
   } finally {
