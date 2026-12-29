@@ -1,0 +1,21 @@
+{
+  "name": "guanxing",
+  "version": "0.1.0",
+  "private": true,
+  "repository": "github:AnyLemon/guanxing",
+  "description": "观星 · 可离线运行的中国传统二十八宿交互星图",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/site.mjs && node tools/standalone.mjs --from-site",
+    "test": "node --test tests/data.test.cjs",
+    "test:browser": "node tests/offline.cjs",
+    "check": "npm run build && npm test && npm run test:browser"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1",
+    "sharp": "0.34.5"
+  }
+}
