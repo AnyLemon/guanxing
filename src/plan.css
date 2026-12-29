@@ -1,0 +1,103 @@
+/* Observing plan, local noon through the following noon. */
+#night-plan { color: var(--gold); gap: 4px; font: 14px var(--serif) }
+#plan { font-size: 14px; width: min(94vw, 640px); color: #c3d2e4; padding-block: 20px }
+#plan .dialog-head { margin-bottom: 4px }
+.night-head, .moon-line, .readouts, .filter-night, #windows button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.night-head { color: var(--gold); padding: 6px 0 12px; border-bottom: 1px solid var(--rule) }
+.night-head div { text-align: center }
+.night-head strong, #night-site { display: block; font-weight: normal }
+.night-head strong { color: var(--paper); font: 19px var(--serif); letter-spacing: .07em }
+#night-site { color: #9db0c6; font-size: 12px; margin-top: 4px }
+.events { display: grid; grid-template-columns: repeat(4,1fr); margin-block: 15px; text-align: center; color: #aabbcf }
+.events span + span { border-left: 1px solid var(--rule) }
+.events strong { font: 15px var(--serif); display: block; margin-top: 4px; color: var(--paper) }
+.moon-line { justify-content: start; margin-bottom: 16px }
+.moon-line svg { width: 34px; height: 34px }
+#lunar { color: var(--paper) }
+#sample-light { margin-left: auto }
+.readouts { flex-wrap: wrap; color: var(--gold) }
+.readouts > :first-child { color: var(--paper) }
+.readouts > :last-child { color: #a7d4ff }
+.readouts strong { font-weight: 400 }
+.plot { margin: 12px 0 14px 30px; position: relative; --height: clamp(98px, 16vh, 158px) }
+#track { width: 100%; height: var(--height); display: block; overflow: hidden; background: #253e55; cursor: crosshair; border-radius: 3px }
+#track [stroke], #track .guides { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2px }
+#track .guides { stroke: #a4c4d94d; stroke-width: 1px }
+#track #cursor { stroke-width: 1px }
+.axis-labels { position: absolute; top: -7px; right: calc(100% + 6px); display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--height) + 14px); font: 12px/14px Georgia,serif; color: #abbed4; text-align: right }
+#plan-minute { display: block; cursor: pointer; margin: 0 -7px; height: 24px; width: calc(100% + 14px); accent-color: var(--gold) }
+.plot .marks { padding: 0; font: 12px/1.2 var(--serif) }
+.filter-night { font-size: 13px; flex-wrap: wrap }
+#min-alt, #max-sun { color: var(--paper); border: 1px solid var(--rule); border-radius: 4px; background: #081628; padding: 4px }
+#windows { color: #dfc398; padding: 9px 0 4px }
+#windows button { width: 100%; color: #97e0c4; background: #5bb99f12; border-left: 2px solid #84d8b8; padding: 6px 11px; margin: 3px 0; flex-wrap: wrap; text-align: left }
+#windows button span { font-size: 13px; color: #c5d8df; white-space: pre }
+#plan .hint { font-size: 12px; line-height: 1.7; color: #a2b6ce }
+#jump-time { flex: 1 }
+@media (max-width: 540px) {
+  #plan { padding: 14px; font-size: 13px; max-height: 94dvh }
+  .events { grid-template-columns: repeat(2,1fr); gap: 11px 0 }
+  .events strong { display: inline-block; font-size: 14px; margin: 0 0 0 5px }
+  .events span:nth-child(3) { border-left: 0 }
+  .filter-night { font-size: 12px; gap: 5px }
+  .readouts { gap: 5px }
+  #windows button { gap: 3px; flex-direction: column; align-items: start }
+  #plan .dialog-head h2 { font-size: 23px }
+}
+
+/* The same night, site and filters apply to both planner views. */
+#compare-mode, #save-plan {
+  min-height: 36px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--rule);
+  color: var(--gold); background: #e6bc7407; letter-spacing: .04em;
+}
+#compare-mode { margin: 0 12px 0 auto; font-size: 13px }
+#compare-mode:hover, #save-plan:hover { border-color: var(--gold) }
+.plan-actions { display: flex; gap: 10px; margin-top: 12px }
+#plan.comparing :is(.moon-line,.readouts,.plot,#single-actions) { display: none }
+#plan.comparing .events { margin-block: 11px }
+#comparison { border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 12px }
+.add-target, .add-target label, #suggestions, .compare-heading, .slots, .compare-scale { display: flex; align-items: center; gap: 10px }
+.add-target label { flex: 1; min-width: 0; border: 1px solid #889fba70; padding: 0 10px; border-radius: 4px }
+.add-target label:focus-within { border-color: var(--gold) }
+.add-target input {
+  width: 100%; min-width: 0; background: none; height: 36px; padding: 0; outline: none; border: 0; font-size: 14px;
+}
+.add-target input::placeholder { color: #97aec5 }
+.add-target svg { width: 16px; color: #adc4d9 }
+#suggestions { flex-wrap: wrap; gap: 5px; font-size: 13px; color: #b6cada; margin: 7px 0 10px }
+#suggestions button { font-size: 13px; background: #abcdef0d; padding: 0 9px; border: 1px solid #abcdef1f; border-radius: 15px; min-height: 30px }
+.compare-scale { justify-content: space-between; font-size: 12px; color: #a6b8cf; padding: 5px 0; border-bottom: 1px solid var(--rule) }
+#timetable { scrollbar-color: #756349 #0a1b2a; max-height: min(38vh, 320px); overflow: auto }
+#timetable article { padding: 3px 0 5px; border-bottom: 1px solid #a7bbca24 }
+.compare-heading { color: var(--paper); justify-content: start; gap: 6px }
+.compare-heading button:first-child { font: 16px var(--serif); color: var(--gold); min-height: 34px; text-align: left }
+.compare-heading button:last-child { min-width: 32px; min-height: 32px; color: #aec3d5; font-size: 18px }
+.compare-heading span { margin-left: auto; color: #c9d2de; font: 13px Georgia, sans-serif }
+.ribbon {
+  height: 8px; position: relative; overflow: hidden; border-radius: 2px;
+  background: repeating-linear-gradient(to right,#243d55 0 calc(25% - 1px),#7a8eaa 0 25%);
+}
+.ribbon span { position: absolute; inset-block: 0; min-width: 1px; background: #8cd8bd; cursor: pointer }
+.ribbon span:hover { background: #d2ffe5 }
+.slots { flex-wrap: wrap; gap: 0 14px }
+.slots button { color: #9ce4c8; min-height: 33px; font-size: 13px }
+.slots button:hover, #timetable button:hover { color: #fff; text-decoration: underline }
+.compare-footer { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 4px }
+#compare-summary { color: var(--gold); font-size: 13px; margin: 0 }
+#compare-help { font-size: 13px; color: #a9c6de; min-height: 32px }
+#calendar { width: 100%; margin-top: 7px }
+@media (max-width: 540px) {
+  #compare-mode { margin-right: 4px; min-height: 33px; padding: 0 8px }
+  #timetable { max-height: max(195px, 37dvh) }
+  .compare-heading span { font-size: 12px }
+  #suggestions button { padding: 0 6px; min-width: auto; font-size: 12px }
+  .add-target input { font-size: 16px }
+  #save-plan { padding: 0 10px }
+}
+@media (max-width: 540px), (max-height: 760px) {
+  #plan.comparing .events { display: none }
+  #plan.comparing .filter-night { margin-top: 11px }
+  #calendar { margin-top: 3px }
+}

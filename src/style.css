@@ -448,55 +448,6 @@ button.gold-button:hover:not(:disabled) { color: #0e1926; background: #f5d59d }
   #site-form input:not([type=checkbox]), #site-form select { padding: 0 3px }
 }
 
-/* Observing plan, local noon through the following noon. */
-#night-plan { color: var(--gold); gap: 4px; font: 14px var(--serif) }
-#plan { font-size: 14px; width: min(94vw, 640px); color: #c3d2e4; padding-block: 20px }
-#plan .dialog-head { margin-bottom: 4px }
-.night-head, .moon-line, .readouts, .filter-night, #windows button {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-}
-.night-head { color: var(--gold); padding: 6px 0 12px; border-bottom: 1px solid var(--rule) }
-.night-head div { text-align: center }
-.night-head strong, #night-site { display: block; font-weight: normal }
-.night-head strong { color: var(--paper); font: 19px var(--serif); letter-spacing: .07em }
-#night-site { color: #9db0c6; font-size: 12px; margin-top: 4px }
-.events { display: grid; grid-template-columns: repeat(4,1fr); margin-block: 15px; text-align: center; color: #aabbcf }
-.events span + span { border-left: 1px solid var(--rule) }
-.events strong { font: 15px var(--serif); display: block; margin-top: 4px; color: var(--paper) }
-.moon-line { justify-content: start; margin-bottom: 16px }
-.moon-line svg { width: 34px; height: 34px }
-#lunar { color: var(--paper) }
-#sample-light { margin-left: auto }
-.readouts { flex-wrap: wrap; color: var(--gold) }
-.readouts > :first-child { color: var(--paper) }
-.readouts > :last-child { color: #a7d4ff }
-.readouts strong { font-weight: 400 }
-.plot { margin: 12px 0 14px 30px; position: relative; --height: clamp(98px, 16vh, 158px) }
-#track { width: 100%; height: var(--height); display: block; overflow: hidden; background: #253e55; cursor: crosshair; border-radius: 3px }
-#track [stroke], #track .guides { fill: none; vector-effect: non-scaling-stroke; stroke-width: 2px }
-#track .guides { stroke: #a4c4d94d; stroke-width: 1px }
-#track #cursor { stroke-width: 1px }
-.axis-labels { position: absolute; top: -7px; right: calc(100% + 6px); display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--height) + 14px); font: 12px/14px Georgia,serif; color: #abbed4; text-align: right }
-#plan-minute { display: block; cursor: pointer; margin: 0 -7px; height: 24px; width: calc(100% + 14px); accent-color: var(--gold) }
-.plot .marks { padding: 0; font: 12px/1.2 var(--serif) }
-.filter-night { font-size: 13px; flex-wrap: wrap }
-#min-alt, #max-sun { color: var(--paper); border: 1px solid var(--rule); border-radius: 4px; background: #081628; padding: 4px }
-#windows { color: #dfc398; padding: 9px 0 4px }
-#windows button { width: 100%; color: #97e0c4; background: #5bb99f12; border-left: 2px solid #84d8b8; padding: 6px 11px; margin: 3px 0; flex-wrap: wrap; text-align: left }
-#windows button span { font-size: 13px; color: #c5d8df; white-space: pre }
-#plan .hint { font-size: 12px; line-height: 1.7; color: #a2b6ce }
-#jump-time { width: 100%; margin-top: 12px }
-@media (max-width: 540px) {
-  #plan { padding: 14px; font-size: 13px; max-height: 94dvh }
-  .events { grid-template-columns: repeat(2,1fr); gap: 11px 0 }
-  .events strong { display: inline-block; font-size: 14px; margin: 0 0 0 5px }
-  .events span:nth-child(3) { border-left: 0 }
-  .filter-night { font-size: 12px; gap: 5px }
-  .readouts { gap: 5px }
-  #windows button { gap: 3px; flex-direction: column; align-items: start }
-  #plan .dialog-head h2 { font-size: 23px }
-}
-
 /* Solar system list and sky controls. */
 .target-heading { display: flex; align-items: center; justify-content: space-between }
 #body-fav[aria-pressed=true] svg { fill: var(--gold) }

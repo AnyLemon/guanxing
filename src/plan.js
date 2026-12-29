@@ -69,8 +69,8 @@ function createPlanner(astro, clock) {
   return { noon, compute, windows, phase };
 }
 
-function connectPlan({ $, clock, planner, getState, setTime }) {
-  let state, plan, marks;
+function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, downloadBlob }) {
+  let state, plan, marks, comparing, original;
   const dialog = $('plan');
   const svg = $('track');
   const time = ms => {
@@ -79,6 +79,16 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
     const next = local.date !== clock.civil(plan.start, state.site.offset).date;
     return (next ? '次日 ' : '') + local.time;
   };
+  const compare = connectSchedule({
+    $, schedule, clock, downloadBlob, time,
+    preview: (star, peak) => {
+      state.target = star;
+      comparing = false;
+      load(plan.start, peak);
+      $('plan-minute').focus({preventScroll:true});
+      dialog.scrollTop = 0;
+    }
+  });
   function path(field) {
     const points = [];
     for (let i = 0; i <= 1440; i += 5) {
@@ -118,6 +128,10 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
   function filter() {
     const min = +$('min-alt').value;
     const limit = +$('max-sun').value;
+    if (comparing) {
+      compare.show(plan.start, state.site, original, { minimum:min, maxSun:limit, moonless:$('moon-free').checked });
+      return;
+    }
     const noMoon = $('moon-free').checked && state.target.body !== 'Moon';
     const solar = state.target.body === 'Sun';
     marks = solar ? [] : planner.windows(plan.samples, min, noMoon, limit);
@@ -139,13 +153,14 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
       const peak = document.createElement('span');
       const at = i => time(plan.samples[i].ms);
       button.textContent = at(m.first) + ' – ' + at(m.last);
-      peak.textContent = '最高 ' + at(m.peak) + '  ' + Math.round(plan.samples[m.peak].alt) + '°';
+      peak.textContent = '最高 ' + at(m.peak) + '  ' + plan.samples[m.peak].alt.toFixed(1) + '°';
       button.append(peak);
       button.onclick = () => cursor(m.peak);
       $('windows').append(button);
     }
   }
   function load(start, preview) {
+    configure();
     plan = planner.compute(start, state.site, state.target);
     const [lo, hi] = clock.bounds(state.site.offset);
     $('previous-night').disabled = start - clock.day < lo;
@@ -154,20 +169,38 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
     $('night-site').textContent = state.site.name + ' · ' + clock.zone(state.site.offset);
     $('night-star').textContent = state.target.alias || state.target.name;
     for (const id of ['sunset', 'sunrise', 'moonrise', 'moonset']) $(id).textContent = time(plan[id]);
-    draw();
+    if (!comparing) draw();
     filter();
-    cursor(preview ?? marks[0]?.peak ?? 720);
+    if (!comparing) cursor(preview ?? marks[0]?.peak ?? 720);
   }
-  $('night-plan').onclick = () => {
-    state = getState();
+  function configure() {
     const lunar = state.target.body === 'Moon', solar = state.target.body === 'Sun';
     const reference = lunar ? '太阳' : '月亮';
-    $('plan-title').textContent = solar ? '日照曲线' : '今夜观测';
+    dialog.classList.toggle('comparing', comparing);
+    $('comparison').hidden = !comparing;
+    $('compare-mode').setAttribute('aria-pressed', comparing);
+    $('compare-mode').textContent = comparing ? '单个目标' : '多目标对比';
+    $('plan-title').textContent = comparing ? '整晚对比' : solar ? '日照曲线' : '今夜观测';
     $('reference-name').textContent = reference;
     $('track').setAttribute('aria-label', '从正午到次日正午的' + (state.target.alias || state.target.name) + '和' + reference + '高度图');
     $('plan-hint').textContent = '虚线为' + reference + '。' + (solar ? '' : '点绿色时段可预览目标最高的一分钟。');
-    $('night-filters').hidden = solar;
-    $('lunar-filter').hidden = lunar;
+    $('night-filters').hidden = solar && !comparing;
+    $('lunar-filter').hidden = lunar && !comparing;
+    $('save-plan').hidden = solar;
+  }
+  $('compare-mode').onclick = () => {
+    comparing = !comparing;
+    if (comparing) {
+      configure();
+      filter();
+    } else load(plan.start, +$('plan-minute').value);
+    dialog.scrollTop = 0;
+  };
+  $('night-plan').onclick = () => {
+    state = getState();
+    original = state.target;
+    comparing = false;
+    compare.reset();
     const [lo, hi] = clock.bounds(state.site.offset);
     // Clamp only at the two outer dates, where a complete night won't fit.
     const first = lo + 12*clock.hour, last = hi + clock.minute - 36*clock.hour;
@@ -187,6 +220,7 @@ function connectPlan({ $, clock, planner, getState, setTime }) {
   };
   $('jump-time').onclick = () => {
     dialog.close();
-    setTime(plan.samples[+$('plan-minute').value].ms);
+    jump(state.target, plan.samples[+$('plan-minute').value].ms);
   };
+  $('save-plan').onclick = () => savePlan({ ...state, ms:plan.samples[+$('plan-minute').value].ms });
 }

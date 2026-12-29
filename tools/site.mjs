@@ -16,6 +16,7 @@ function write(file, content) {
 for (const file of [
   'src/app.js', 'src/catalog.js', 'src/chart.js', 'src/local.js', 'src/observer.js', 'src/plan.js',
   'src/collection.js', 'src/journal.js', 'src/journal.css',
+  'src/plan.css', 'src/schedule.js',
   'vendor/astronomy.browser.min.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md'
 ]) {
   write(file, read(file));

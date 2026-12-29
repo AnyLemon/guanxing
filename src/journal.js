@@ -1,6 +1,6 @@
 'use strict';
 
-function connectJournal({ $, catalog, clock, localSky, collection, notify, updateBookmark, target }) {
+function connectJournal({ $, catalog, clock, localSky, collection, notify, updateBookmark, target, downloadBlob }) {
   const { favorites, entries, outcomes, equipment } = collection;
   const journal = $('journal'), editor = $('editor'), transfer = $('transfer');
   let editing, draft, initial, pending, readSequence = 0, pageSize = 20;
@@ -102,16 +102,16 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
     if ($('entry-location').checked) data.location = { lat: draft.lat, lon: draft.lon };
     return data;
   }
-  function edit(item = null) {
+  function edit(item = null, preview = null) {
     editing = item;
-    const active = localSky.snapshot();
-    const star = item ? findTarget(item) : target();
+    const active = preview || localSky.snapshot();
+    const star = item ? findTarget(item) : preview?.target || target();
     const site = item ? place(item) : active.site;
     const offset = item?.offset ?? site.offset;
     const { date, time } = clock.civil(item?.ms ?? active.ms, offset);
     const id = item?.id || Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, '0')).join('');
-    draft = { id, target:star.key, offset, lat:site?.lat, lon:site?.lon };
-    $('editor-title').textContent = item ? '编辑记录' : '记一笔';
+    draft = { id, target:star.key, offset, lat:site?.lat, lon:site?.lon, fromPlan:!!preview };
+    $('editor-title').textContent = item ? '编辑记录' : preview ? '记为计划' : '记一笔';
     $('entry-star').textContent = star.label;
     $('entry-id').textContent = star.body ? '太阳系' : 'HIP ' + star.hip;
     $('entry-date').value = date;
@@ -151,6 +151,7 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
       return;
     }
     editor.close();
+    if (draft.fromPlan) $('plan').close();
     open('已保存' + displayName(findTarget(draft)) + '的记录。');
   };
   $('delete-entry').onclick = () => {
@@ -182,14 +183,8 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
   $('download-backup').onclick = () => {
     const json = collection.backup($('backup-location').checked);
     const file = new Blob([json], { type:'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
     const today = clock.civil(Date.now(), -new Date().getTimezoneOffset());
-    link.download = '观星备份-' + today.date + '.json';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    downloadBlob(file, '观星备份-' + today.date + '.json');
   };
   $('backup-file').onchange = async () => {
     clearPreview();
@@ -230,4 +225,5 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
       $('transfer-status').textContent = '本机数据已更新，请重新选择文件进行预览。';
     }
   });
+  return { plan: preview => edit(null, preview) };
 }

@@ -380,6 +380,76 @@ async function checkBodies(browser) {
   console.log('日月五星、天光筛选和目标保存验证通过');
 }
 
+async function checkSchedule(browser) {
+  const page = await browser.newPage({viewport:{width:375,height:812}, timezoneId:'America/New_York'});
+  const errors = [];
+  page.setDefaultTimeout(8000);
+  await page.context().setOffline(true);
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(pathToFileURL(resolve(__dirname,'../dist/观星-离线版.html')).href);
+  await page.click('#fav');
+  await page.click('#local-sky');
+  await page.click('#set-clock');
+  await page.fill('#day','2026-12-24');
+  await page.fill('#wall-time','22:50');
+  await page.click('#apply-site');
+  await page.click('#search');
+  await page.fill('#query','天狼星');
+  await page.keyboard.press('Enter');
+  await page.click('#night-plan');
+  await page.click('#compare-mode');
+  assert.equal(await page.locator('#timetable article').count(),2);
+  await page.fill('#compare-query','岁星');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#timetable article').count(),3);
+  assert.equal(await page.locator('.compare-heading button:first-child').nth(1).textContent(),'木星');
+  await page.click('[aria-label="移出角宿一"]');
+  assert.equal(await page.locator('#timetable article').count(),2);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('guanxing.favorites.v1')),'["角"]');
+  await page.selectOption('#min-alt','60');
+  assert.equal(await page.locator('.slots button').count(),1);
+  await page.selectOption('#min-alt','25');
+  const [file] = await Promise.all([page.waitForEvent('download'),page.click('#calendar')]);
+  assert.equal(file.suggestedFilename(),'观星时段-2026-12-24.ics');
+  const calendar = readFileSync(await file.path(),'utf8');
+  assert.equal(calendar.match(/BEGIN:VEVENT/g).length,2);
+  assert.match(calendar,/DTSTART:20261224T143200Z\r\nDTEND:20261224T190500Z/);
+  assert.doesNotMatch(calendar,/北京|LOCATION:|GEO:/);
+  await page.click('#next-night');
+  assert.equal(await page.locator('#timetable article').count(),2);
+  await page.click('#previous-night');
+  await page.locator('.ribbon span').nth(1).click();
+  assert.equal(await page.textContent('#night-star'),'木星');
+  assert.equal(await page.textContent('#sample-time'),'次日 03:58');
+  await page.click('#save-plan');
+  assert.equal(await page.inputValue('#entry-result'),'planned');
+  assert.equal(await page.inputValue('#entry-time'),'03:58');
+  assert.equal(await page.inputValue('#entry-date'),'2026-12-25');
+  assert.equal(await page.isChecked('#entry-location'),false);
+  await page.keyboard.press('Escape');
+  assert(await page.isVisible('#plan'));
+  await page.click('#save-plan');
+  await page.click('#save-entry');
+  assert(await page.isVisible('#journal'));
+  assert(await page.isHidden('#plan'));
+  await page.click('#journal [data-close]');
+  assert.equal(await page.textContent('#target-name'),'天狼星');
+  assert.equal(await page.textContent('#sky-time'),'22:50');
+  await page.click('#night-plan');
+  await page.click('#compare-mode');
+  assert.equal(await page.locator('#timetable article').count(),3,'恢复自动列表并加入待观测目标');
+  await page.click('#next-night');
+  assert.equal(await page.locator('#timetable article').count(),2,'切换夜晚时不带入上一晚的记录');
+  await page.click('#previous-night');
+  await page.locator('.slots button').nth(1).click();
+  await page.click('#jump-time');
+  assert.match(await page.textContent('#target-name'),/木星/);
+  assert.equal(await page.textContent('#sky-time'),'03:58');
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('多目标对比、日历下载与跨日计划验证通过');
+}
+
 async function checkJournal(browser) {
   const page = await browser.newPage({ viewport:{width:375,height:812} });
   const errors = [];
@@ -561,6 +631,7 @@ async function checkPages(browser) {
   assert.deepEqual(files.sort(), [
     'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
     'src/collection.js', 'src/journal.js', 'src/journal.css',
+    'src/plan.css', 'src/schedule.js',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
     'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
@@ -597,6 +668,7 @@ async function checkPages(browser) {
     for (const file of ['index.html', 'dist/site/index.html', 'dist/观星-离线版.html']) await check(browser, file);
     await checkTouch(browser);
     await checkBodies(browser);
+    await checkSchedule(browser);
     await checkJournal(browser);
     await checkPages(browser);
   } finally {

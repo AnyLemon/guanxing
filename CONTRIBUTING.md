@@ -8,7 +8,8 @@
 | --- | --- |
 | 投影、缩放、连线、标签 | [src/chart.js](src/chart.js) |
 | 当地星空、时区与观测地 | [src/observer.js](src/observer.js)、[src/local.js](src/local.js)、[计算说明](docs/OBSERVING.md) |
-| 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[计算测试](tests/observer.test.cjs) |
+| 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[样式](src/plan.css)、[计算测试](tests/observer.test.cjs) |
+| 多目标对比、日历导出 | [src/schedule.js](src/schedule.js)、[日程测试](tests/schedule.test.cjs) |
 | 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
 | 选中状态、弹窗、快捷键 | [src/app.js](src/app.js) |
 | 收藏、观测簿和备份 | [存储与校验](src/collection.js)、[记录界面](src/journal.js)、[样式](src/journal.css)、[数据测试](tests/collection.test.cjs) |

@@ -246,7 +246,5 @@ function createLocalSky({ $, chart, clock, notify, showEntry, openLibrary, updat
     else open();
     $('sky').focus({ preventScroll:true });
   }
-  connectPlan({ $, clock, planner: createPlanner(Astronomy, clock), getState: snapshot,
-    setTime: value => { chart.reset(); setTime(value) } });
   return { select, close, snapshot, replay, get active() { return active }, get target() { return target } };
 }

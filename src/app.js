@@ -1,6 +1,16 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
+function downloadBlob(file, filename) {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(file);
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
 const icons = {
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
@@ -190,10 +200,15 @@ $('explore').onclick = () => {
   $('next').focus({ preventScroll: true });
 };
 choose(lastMansion);
-connectJournal({
-  $, catalog, clock: skyClock, localSky, collection, notify, updateBookmark,
+const journalUI = connectJournal({
+  $, catalog, clock: skyClock, localSky, collection, notify, updateBookmark, downloadBlob,
   target: () => localSky.active ? localSky.target :
     selected.kind === 'area' ? catalog.byId.get(selected.start).main : currentStar
+});
+const planner = createPlanner(Astronomy, skyClock);
+connectPlan({
+  $, clock: skyClock, planner, downloadBlob, getState: localSky.snapshot, jump: localSky.replay,
+  schedule: createSchedule(catalog, collection, skyClock, planner), savePlan: journalUI.plan
 });
 
 function toggleLayers(open) {
