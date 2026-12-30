@@ -5,7 +5,7 @@ const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 const astro = require('../vendor/astronomy.browser.min.js');
 const env = { Date, TextEncoder, window:{} };
-for (const file of ['data/sky','data/lore','data/atlas','src/catalog','src/observer','src/plan','src/schedule']) {
+for (const file of ['data/sky','data/lore','data/atlas','src/catalog','src/observer','src/plan','src/schedule','src/week']) {
   runInNewContext(readFileSync(join(__dirname,'..',file+'.js'),'utf8'),env);
 }
 const { SKY, LORE, ATLAS } = env.window;
@@ -81,4 +81,59 @@ test('日历按 UTF-8 字节折行并转义文字，跨年和非整点时区的�
   assert.match(unfolded,/DTSTART:20261231T181400Z\r\nDTEND:20261231T181500Z/);
   assert.equal(unfolded.split('\r\n').filter(line=>line==='END:VEVENT').length,1);
   assert.equal(clock.civil(slot.end,345).date,'2027-01-01');
+});
+
+test('七夜起点按当地日期计算，跨年、极端时区和日期上限不越界', () => {
+  const week = env.createWeekPlanner(clock,fresh());
+  for (const offset of [-720,345,840]) {
+    const date = day => clock.instant(day,'12:00',offset);
+    const days = week.dates(date('2026-12-31'),offset);
+    assert.equal(days.length,7);
+    assert.equal(days[0].weekday,'四');
+    assert.equal(days[1].date,'2027-01-01');
+    assert.equal(days[1].weekday,'五');
+    assert.equal(days[6].start,date('2027-01-06'));
+    assert.equal(week.dates(date('2100-12-29'),offset).length,2);
+    assert.equal(week.dates(date('2100-12-31'),offset).length,0);
+  }
+});
+
+test('同一目标按分钟合计各段，空白夜不排名，并列夜均保留，按最高点回看', () => {
+  const book = fresh(), week = env.createWeekPlanner(clock,book);
+  const nights = week.dates(night,480).map(({start,...day},d)=>({
+    ...day,start,samples:Array.from({length:1441},(_,i)=>({
+      ms:start+clock.minute*i, sun:-20, moon:10, az:180,
+      alt:d<2 && [2,3,4,700,701].includes(i) ? i===701 ? 60 : 35 : d===2 && i===10 ? 80 : 0
+    }))
+  }));
+  const { rows, count, longest, ties } = week.summary(nights,sirius,criteria);
+  assert.equal(count,3);
+  assert.equal(longest,5);
+  assert.equal(ties,2);
+  assert.equal(rows[0].best.peak,701);
+  assert.equal(rows[0].intervals.length,2);
+  assert.equal(rows[2].minutes,1);
+  assert.equal(rows[3].best,null);
+  assert.equal(book.calendar(rows).match(/BEGIN:VEVENT/g).length,5);
+  const dark = {...criteria,moonless:true};
+  assert.equal(week.summary(nights,sirius,dark).ties,0);
+  assert.equal(week.summary(nights,moon,dark).count,3);
+  assert.equal(week.summary(nights,sun,criteria).count,0);
+});
+
+test('北京七夜结果与逐晚星历及逐分钟筛选相符', () => {
+  const book = fresh(), week = env.createWeekPlanner(clock,book);
+  const nights = week.dates(night,480).map(day=>({
+    ...day, samples:planner.compute(day.start,site,sirius).samples
+  }));
+  const result = week.summary(nights,sirius,{...criteria,moonless:true});
+  for (const [index,row] of result.rows.entries()) {
+    const eligible = nights[index].samples.slice(0,1440).filter(s=>s.alt>=25 && s.sun<=-18 && s.moon<0);
+    assert.equal(row.minutes,eligible.length);
+    if (eligible.length) assert.equal(row.best.altitude,Math.max(...eligible.map(s=>s.alt)));
+  }
+  assert.equal(result.count,2);
+  assert.equal(result.longest,140);
+  assert.equal(result.rows.at(-1).best.best,clock.instant('2026-12-31','00:24',480));
+  assert.equal(week.summary(nights,sirius,criteria).ties,7);
 });

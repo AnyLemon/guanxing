@@ -70,7 +70,7 @@ function createPlanner(astro, clock) {
 }
 
 function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, downloadBlob }) {
-  let state, plan, marks, comparing, original;
+  let state, plan, marks, mode, original;
   const dialog = $('plan');
   const svg = $('track');
   const time = ms => {
@@ -83,12 +83,23 @@ function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, do
     $, schedule, clock, downloadBlob, time,
     preview: (star, peak) => {
       state.target = star;
-      comparing = false;
+      mode = 'single';
       load(plan.start, peak);
       $('plan-minute').focus({preventScroll:true});
       dialog.scrollTop = 0;
     }
   });
+  const week = connectWeek({
+    $, clock, planner, schedule, downloadBlob,
+    preview: (start, peak) => {
+      week.close();
+      mode = 'single';
+      load(start,peak);
+      $('plan-minute').focus({preventScroll:true});
+      dialog.scrollTop = 0;
+    }
+  });
+  dialog.addEventListener('close', () => { if (!dialog.open) week.close() });
   function path(field) {
     const points = [];
     for (let i = 0; i <= 1440; i += 5) {
@@ -128,8 +139,10 @@ function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, do
   function filter() {
     const min = +$('min-alt').value;
     const limit = +$('max-sun').value;
-    if (comparing) {
-      compare.show(plan.start, state.site, original, { minimum:min, maxSun:limit, moonless:$('moon-free').checked });
+    const filters = { minimum:min, maxSun:limit, moonless:$('moon-free').checked };
+    if (mode === 'week') return week.show(plan,state,filters);
+    if (mode === 'compare') {
+      compare.show(plan.start, state.site, original, filters);
       return;
     }
     const noMoon = $('moon-free').checked && state.target.body !== 'Moon';
@@ -165,22 +178,29 @@ function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, do
     const [lo, hi] = clock.bounds(state.site.offset);
     $('previous-night').disabled = start - clock.day < lo;
     $('next-night').disabled = start + 2*clock.day - clock.minute > hi;
-    $('night-date').textContent = clock.civil(start, state.site.offset).date + ' 晚';
+    $('night-date').textContent = clock.civil(start, state.site.offset).date + (mode === 'week' ? ' 起' : ' 晚');
     $('night-site').textContent = state.site.name + ' · ' + clock.zone(state.site.offset);
     $('night-star').textContent = state.target.alias || state.target.name;
     for (const id of ['sunset', 'sunrise', 'moonrise', 'moonset']) $(id).textContent = time(plan[id]);
-    if (!comparing) draw();
+    if (mode === 'single') draw();
     filter();
-    if (!comparing) cursor(preview ?? marks[0]?.peak ?? 720);
+    if (mode === 'single') cursor(preview ?? marks[0]?.peak ?? 720);
   }
   function configure() {
     const lunar = state.target.body === 'Moon', solar = state.target.body === 'Sun';
+    const comparing = mode === 'compare', weekly = mode === 'week';
     const reference = lunar ? '太阳' : '月亮';
     dialog.classList.toggle('comparing', comparing);
+    dialog.classList.toggle('weekly', weekly);
+    $('week').hidden = !weekly;
+    $('week-mode').hidden = solar || comparing;
+    $('week-mode').setAttribute('aria-pressed',weekly);
+    $('week-mode').textContent = weekly ? '单晚曲线' : '七夜对比';
+    $('compare-mode').hidden = weekly;
     $('comparison').hidden = !comparing;
     $('compare-mode').setAttribute('aria-pressed', comparing);
     $('compare-mode').textContent = comparing ? '单个目标' : '多目标对比';
-    $('plan-title').textContent = comparing ? '整晚对比' : solar ? '日照曲线' : '今夜观测';
+    $('plan-title').textContent = comparing ? '整晚对比' : weekly ? '七夜对比' : solar ? '日照曲线' : '今夜观测';
     $('reference-name').textContent = reference;
     $('track').setAttribute('aria-label', '从正午到次日正午的' + (state.target.alias || state.target.name) + '和' + reference + '高度图');
     $('plan-hint').textContent = '虚线为' + reference + '。' + (solar ? '' : '点绿色时段可预览目标最高的一分钟。');
@@ -189,17 +209,30 @@ function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, do
     $('save-plan').hidden = solar;
   }
   $('compare-mode').onclick = () => {
-    comparing = !comparing;
-    if (comparing) {
+    mode = mode === 'compare' ? 'single' : 'compare';
+    if (mode === 'compare') {
       configure();
       filter();
     } else load(plan.start, +$('plan-minute').value);
     dialog.scrollTop = 0;
   };
+  $('week-mode').onclick = () => {
+    if (mode === 'week') {
+      week.close();
+      mode = 'single';
+      load(plan.start, +$('plan-minute').value);
+    } else {
+      mode = 'week';
+      configure();
+      $('night-date').textContent = clock.civil(plan.start, state.site.offset).date + ' 起';
+      filter();
+    }
+    dialog.scrollTop = 0;
+  };
   $('night-plan').onclick = () => {
     state = getState();
     original = state.target;
-    comparing = false;
+    mode = 'single';
     compare.reset();
     const [lo, hi] = clock.bounds(state.site.offset);
     // Clamp only at the two outer dates, where a complete night won't fit.

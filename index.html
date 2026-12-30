@@ -250,6 +250,7 @@
     <div class="dialog-head">
       <h2 id="plan-title">今夜观测</h2>
       <button id="compare-mode" aria-pressed="false" aria-controls="comparison">多目标对比</button>
+      <button id="week-mode" aria-pressed="false" aria-controls="week">七夜对比</button>
       <button data-close aria-label="关闭"><i data-icon="close"></i></button>
     </div>
     <div class="night-head">
@@ -288,6 +289,14 @@
       <label>最低高度 <select id="min-alt"><option>0</option><option>15</option><option selected>25</option><option>30</option><option>45</option><option>60</option></select> °</label>
       <label>太阳不高于 <select id="max-sun"><option value="-18">−18°</option><option value="-12">−12°</option><option value="-6">−6°</option></select></label>
       <label class="inline-check" id="lunar-filter"><input type="checkbox" id="moon-free">仅月心在地平线下</label>
+    </div>
+    <div id="week" hidden>
+      <p id="week-summary" role="status"></p>
+      <div class="compare-scale" aria-hidden="true"><span>12时</span><span>18时</span><span>次日 0时</span><span>6时</span><span>12时</span></div>
+      <div id="week-rows"></div>
+      <p class="hint">绿色表示符合筛选条件的分钟。每晚从当地正午算到次日正午，时长为各段合计。点一行查看当晚曲线，未计天气和遮挡。</p>
+      <button class="gold-button" id="week-calendar" disabled>下载日历</button>
+      <p class="hint">每段生成一个日程，不含地点和笔记。</p>
     </div>
     <div id="comparison" hidden>
       <div class="add-target">
@@ -414,6 +423,7 @@
       <p>点「图层」或按 R 可切换红光，亮度只影响本页。调低恒星视星等上限可以减少星点，数值越小显示的星越亮，选中的恒星仍会保留。浏览器菜单和系统弹窗可能保持原来的颜色。</p>
       <h3>安排一晚的观测</h3>
       <p>在当地星空点「今夜观测」，再点「多目标对比」。每行绿色时间条代表满足筛选条件的分钟。点选一段可查看最高点，点「记为计划」将这个时刻存入观测簿。对比时可下载日历，文件只含目标和时段等观测信息，不含地点或笔记。</p>
+      <p>想知道哪一晚能看得久，可点「七夜对比」。金色标出符合条件的总时长最长的夜晚。点一行查看当晚曲线，左右箭头可逐晚移动起始日期。</p>
       <h3>认星练习</h3>
       <p>从星宿图鉴点「认星练习」或按 P。可以看连线辨认星官、从字母中选择星的位置，或判断它属于哪一象、哪一组。练习图沿用固定星图的朝向和连线，按每组星的范围单独放大。关闭后可继续这一轮，刷新页面会清空练习进度。</p>
       <h3>观测簿</h3>
@@ -442,7 +452,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.10.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.11.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
@@ -456,6 +466,7 @@
   <script src="src/journal.js"></script>
   <script src="src/observer.js"></script>
   <script src="src/schedule.js"></script>
+  <script src="src/week.js"></script>
   <script src="src/plan.js"></script>
   <script src="src/field.js"></script>
   <script src="src/practice.js"></script>

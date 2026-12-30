@@ -33,16 +33,17 @@ function createSchedule(catalog, collection, clock, planner) {
         .map(key => catalog.targets.get(key));
     return [...new Set(options)].filter(s => eligible(s) && !selected.includes(s));
   }
-  function compare(start, site, selected, { minimum, moonless, maxSun }) {
-    const rows = selected.filter(eligible).map(star => {
-      const { samples } = planner.compute(start,site,star);
-      const intervals = planner.windows(samples, minimum, moonless && star.body !== 'Moon', maxSun)
-        .map(({first,last,peak}) => ({
-          first, last, peak, start:samples[first].ms, end:samples[last].ms + clock.minute,
-          best:samples[peak].ms, altitude:samples[peak].alt, azimuth:samples[peak].az
-        }));
-      return { star, intervals, name:name(star) };
-    });
+  function row(star, samples, { minimum, moonless, maxSun }) {
+    const intervals = eligible(star) ? planner.windows(samples, minimum, moonless && star.body !== 'Moon', maxSun)
+      .map(({first,last,peak}) => ({
+        first, last, peak, start:samples[first].ms, end:samples[last].ms + clock.minute,
+        best:samples[peak].ms, altitude:samples[peak].alt, azimuth:samples[peak].az
+      })) : [];
+    return { star, intervals, name:name(star) };
+  }
+  function compare(start, site, selected, criteria) {
+    const rows = selected.filter(eligible).map(star =>
+      row(star, planner.compute(start,site,star).samples, criteria));
     // Empty rows stay visible after those with a usable interval.
     return rows.sort((a,b) => (a.intervals[0]?.first ?? 1440) - (b.intervals[0]?.first ?? 1440));
   }
@@ -85,7 +86,7 @@ function createSchedule(catalog, collection, clock, planner) {
     lines.push('END:VCALENDAR');
     return lines.map(fold).join('\r\n') + '\r\n';
   }
-  return { reset, toggle, targets, candidates, compare, calendar };
+  return { reset, toggle, targets, candidates, row, compare, calendar };
 }
 
 function connectSchedule({ $, schedule, clock, downloadBlob, time, preview }) {

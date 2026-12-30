@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const checkPractice = require('./browser/practice.cjs');
 const { checkSharing, checkWebLink } = require('./browser/share.cjs');
+const checkWeek = require('./browser/week.cjs');
 
 async function checkArt(page, ...selectors) {
   await page.evaluate(async selectors => {
@@ -713,7 +714,7 @@ async function checkPages(browser) {
   assert.deepEqual(files.sort(), [
     'src/app.js', 'src/catalog.js', 'src/chart.js', 'index.html', 'src/style.css', 'LICENSE.txt', 'NOTICE.md',
     'src/collection.js', 'src/journal.js', 'src/journal.css',
-    'src/plan.css', 'src/schedule.js',
+    'src/plan.css', 'src/schedule.js', 'src/week.js',
     'src/field.js', 'src/field.css',
     'src/practice.js', 'src/practice.css',
     'src/share.js', 'src/share.css',
@@ -756,6 +757,7 @@ async function checkPages(browser) {
     await checkField(browser);
     await checkBodies(browser);
     await checkSchedule(browser);
+    await checkWeek(browser);
     await checkPractice(browser);
     await checkSharing(browser);
     await checkJournal(browser);

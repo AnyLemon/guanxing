@@ -16,7 +16,7 @@ function write(file, content) {
 for (const file of [
   'src/app.js', 'src/catalog.js', 'src/chart.js', 'src/local.js', 'src/observer.js', 'src/plan.js',
   'src/collection.js', 'src/journal.js', 'src/journal.css',
-  'src/plan.css', 'src/schedule.js',
+  'src/plan.css', 'src/schedule.js', 'src/week.js',
   'src/field.js', 'src/field.css',
   'src/practice.js', 'src/practice.css',
   'src/share.js', 'src/share.css',

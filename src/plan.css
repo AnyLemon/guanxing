@@ -47,15 +47,16 @@
   #plan .dialog-head h2 { font-size: 23px }
 }
 
-/* The same night, site and filters apply to both planner views. */
-#compare-mode, #save-plan {
+/* The three views share a site and filters. */
+#compare-mode, #week-mode, #save-plan {
   min-height: 36px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--rule);
   color: var(--gold); background: #e6bc7407; letter-spacing: .04em;
 }
-#compare-mode { margin: 0 12px 0 auto; font-size: 13px }
-#compare-mode:hover, #save-plan:hover { border-color: var(--gold) }
+#compare-mode, #week-mode { margin-right: 9px; font-size: 13px }
+#compare-mode, #plan.weekly #week-mode { margin-left: auto }
+#compare-mode:hover, #week-mode:hover, #save-plan:hover { border-color: var(--gold) }
 .plan-actions { display: flex; gap: 10px; margin-top: 12px }
-#plan.comparing :is(.moon-line,.readouts,.plot,#single-actions) { display: none }
+#plan:is(.comparing,.weekly) :is(.moon-line,.readouts,.plot,#single-actions) { display: none }
 #plan.comparing .events { margin-block: 11px }
 #comparison { border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 12px }
 .add-target, .add-target label, #suggestions, .compare-heading, .slots, .compare-scale { display: flex; align-items: center; gap: 10px }
@@ -89,7 +90,7 @@
 #compare-help { font-size: 13px; color: #a9c6de; min-height: 32px }
 #calendar { width: 100%; margin-top: 7px }
 @media (max-width: 540px) {
-  #compare-mode { margin-right: 4px; min-height: 33px; padding: 0 8px }
+  #compare-mode, #week-mode { margin-right: 4px; min-height: 33px; padding: 0 7px }
   #timetable { max-height: max(195px, 37dvh) }
   .compare-heading span { font-size: 12px }
   #suggestions button { padding: 0 6px; min-width: auto; font-size: 12px }
@@ -100,4 +101,30 @@
   #plan.comparing .events { display: none }
   #plan.comparing .filter-night { margin-top: 11px }
   #calendar { margin-top: 3px }
+}
+
+#plan.weekly .events { display: none }
+#plan.weekly .filter-night { margin-top: 12px }
+#week-summary { color: var(--gold); margin: 12px 0 3px; line-height: 1.5 }
+#week-rows button {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 5px 10px;
+  padding: 9px 0; font-size: 13px; color: #b2c4d9; text-align: left;
+}
+#week-rows strong { font-weight: normal; color: var(--paper); font-variant-numeric: tabular-nums }
+#week-rows .ribbon { width: 100%; grid-column: 1/-1 }
+#week-rows .week-duration { color: #9de8cc }
+#week-rows .longest :is(strong,.week-duration) { color: var(--gold) }
+#week-rows .longest .ribbon span { background: linear-gradient(0deg,#89e1bd 60%,#ffe1a0 60%) }
+#week-rows button:hover { background: #d4e8ff0b }
+#week-calendar { width: 100% }
+@media (max-width: 540px) {
+  #week-rows button { font-size: 12px; gap: 4px 6px }
+}
+@media (max-width: 420px) {
+  #plan .dialog-head h2 { font-size: 19px; letter-spacing: .04em }
+  #compare-mode, #week-mode { padding: 0 5px; font-size: 12px; letter-spacing: 0 }
+}
+@media (max-width: 370px) {
+  #week-rows button { grid-template-columns: 1fr auto }
+  #week-rows button > span:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
 }
