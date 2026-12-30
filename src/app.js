@@ -12,6 +12,7 @@ function downloadBlob(file, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 const icons = {
+  share: '<path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/>',
   compass: '<circle cx="12" cy="12" r="9.4"/><path d="m16.5 7.5-3 6-6 3 3-6zM10.5 10.5l3 3"/>',
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/>',
@@ -223,6 +224,23 @@ connectPlan({
   $, clock: skyClock, planner, downloadBlob, getState: localSky.snapshot, jump: localSky.replay,
   schedule: createSchedule(catalog, collection, skyClock, planner), savePlan: journalUI.plan
 });
+const sharing = connectSharing({
+  $, clock:skyClock, catalog, chart, notify, downloadBlob,
+  snapshot: () => localSky.active ? { local:true, ...localSky.snapshot() } :
+    { local:false, entry:selected, target:selected.kind === 'area' ? null : currentStar, site:localSky.snapshot().site },
+  restore: state => {
+    if (state.local) {
+      localSky.replay(state.target,state.ms,state.site);
+      if (!state.site) notify('口令没有附带城市，已使用当前观测地');
+    } else {
+      localSky.close();
+      chart.reset();
+      choose(state.entry,state.target);
+    }
+    $('sky').focus({preventScroll:true});
+    $('sky').scrollIntoView({block:'nearest'});
+  }
+});
 
 function placeLayers() {
   const menu = $('options');
@@ -316,7 +334,15 @@ function filterLibrary() {
     if (title) matches.append(h);
     matches.append(grid);
   }
-  if (query || onlySaved) {
+  if (sharing.looksLike(query)) {
+    const item = sharing.result(query);
+    if (item) matches.append(item);
+    else {
+      const feedback = document.createElement('p');
+      feedback.textContent = '口令不完整、目标不匹配或时间超出范围。';
+      matches.append(feedback);
+    }
+  } else if (query || onlySaved) {
     const items = query ? catalog.search(query) : [...favorites].map(id => ({ entry: catalog.byId.get(id) }));
     const results = items.filter(r => !onlySaved || favorites.has(r.entry.id));
     append(onlySaved ? '我的收藏' : '查找结果', '#e5c18a', results, true);
@@ -378,6 +404,12 @@ $('query').onkeydown = event => {
 $('saved').onclick = () => { onlySaved = !onlySaved; filterLibrary() };
 $('guide').onclick = () => $('help').showModal();
 for (const dialog of document.querySelectorAll('dialog')) {
+  // Some WebKit builds leave focus in a dismissed dialog for one more key.
+  dialog.addEventListener('close', () => {
+    if (!dialog.open && dialog.contains(document.activeElement) && !document.querySelector('dialog[open]')) {
+      $('sky').focus({preventScroll:true});
+    }
+  });
   const dismiss = () => {
     if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
   };
@@ -391,7 +423,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
 }
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing ||
-      e.target.closest('dialog') || document.querySelector('dialog[open]')) return;
+      document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape' && !$('options').hidden) {
     toggleLayers(false);
     $('layers').focus();
@@ -400,6 +432,10 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('select, input[type=range]')) return;
   if (e.key === 'Escape' && field.active) return field.close();
   if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
+  if (!e.repeat && e.key.toLowerCase() === 's') {
+    toggleLayers(false);
+    return sharing.open();
+  }
   if (!e.repeat && e.key.toLowerCase() === 'p') {
     toggleLayers(false);
     return practice.open();

@@ -1,0 +1,42 @@
+#share { width: min(94vw,860px); max-height: 94dvh }
+#share .dialog-head { margin-bottom: 12px }
+.share-layout { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(240px,1fr); align-items: center; gap: 26px }
+#card-preview {
+  display: block; width: 100%; height: auto; max-height: 76dvh; object-fit: contain; aspect-ratio: 4/5;
+}
+#share h3 { margin: 18px 0 6px; color: var(--paper) }
+#share #card-name { font-size: 24px; margin-top: 0; color: var(--gold) }
+#share .share-hint, #card-status { color: #b3c6dd; font-size: 13px; line-height: 1.7; margin: 6px 0 }
+#city-choice { font-size: 14px; color: var(--paper); min-height: 38px }
+#save-card { width: 100%; margin-top: 9px }
+#card-code {
+  width: 100%; min-width: 0; padding: 6px 9px; margin: 8px 0; height: 40px; color: #d8e0e9;
+  border: 1px solid var(--rule); border-radius: 3px; background: #08182c; font: 14px/1.5 monospace;
+}
+.share-actions { display: flex; gap: 8px }
+.share-actions button, #matches > button:not(.body-row,.group-link) {
+  flex: 1; min-height: 40px; border: 1px solid var(--rule); border-radius: 4px; color: var(--gold);
+}
+#matches > button:not(.body-row,.group-link) { width: 100% }
+#share #card-status { min-height: 22px; color: var(--gold); margin-bottom: 0 }
+@media (max-width: 700px) {
+  #share { padding: 12px 16px 18px }
+  .share-layout { display: block }
+  #card-preview { height: min(38dvh,370px) }
+  #share #card-name { margin-top: 10px; font-size: 19px }
+  #share h3 { margin-top: 12px; font-size: 16px }
+  #share .share-hint { margin-block: 4px; font-size: 12px }
+  #card-code { font-size: 16px }
+}
+@media (max-width: 440px), (min-width: 861px) and (max-width: 980px) {
+  #share-open span { display: none }
+  .toolbar { padding-inline: 7px; gap: 3px }
+}
+@media (max-width: 360px), (min-width: 540px) and (max-width: 740px) and (orientation:landscape) {
+  #reset span, #share-open span { display: none }
+  .toolbar button { padding-inline: 3px }
+  .toolbar b { margin-inline: 3px }
+}
+@media (min-width: 741px) and (max-width: 890px) and (orientation:landscape) {
+  .in-field #share-open span { display: none }
+}

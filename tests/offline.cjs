@@ -5,6 +5,7 @@ const { readFileSync, readdirSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 const checkPractice = require('./browser/practice.cjs');
+const { checkSharing, checkWebLink } = require('./browser/share.cjs');
 
 async function checkArt(page, ...selectors) {
   await page.evaluate(async selectors => {
@@ -715,6 +716,7 @@ async function checkPages(browser) {
     'src/plan.css', 'src/schedule.js',
     'src/field.js', 'src/field.css',
     'src/practice.js', 'src/practice.css',
+    'src/share.js', 'src/share.css',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
     'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
@@ -738,6 +740,7 @@ async function checkPages(browser) {
   await page.click('#enclosures');
   assert.equal(await page.textContent('#title'), '紫微垣');
   await checkArt(page, '#art');
+  await checkWebLink(page,base);
   await page.click('#local-sky');
   assert.equal(await page.textContent('#place'), '北京');
   assert.deepEqual(errors, []);
@@ -754,6 +757,7 @@ async function checkPages(browser) {
     await checkBodies(browser);
     await checkSchedule(browser);
     await checkPractice(browser);
+    await checkSharing(browser);
     await checkJournal(browser);
     await checkPages(browser);
   } finally {

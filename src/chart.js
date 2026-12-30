@@ -3,7 +3,7 @@
 // The index follows the traditional sequence. The stars themselves use an
 // azimuthal equidistant projection of J2000 coordinates about the north pole.
 function createChart(canvas, catalog, onSelect, clock) {
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   const tip = document.querySelector('#tooltip');
   const tau = 2 * Math.PI;
   const serif = '"STZhongsong","Songti SC","SimSun",serif';
@@ -428,6 +428,9 @@ function createChart(canvas, catalog, onSelect, clock) {
 
   function render() {
     frame = 0;
+    draw();
+  }
+  function draw() {
     // A hidden or temporarily collapsed stage has no drawable circle.
     if (edge <= band + 9) return;
     ctx.setTransform(density, 0, 0, density, cx * density, cy * density);
@@ -461,13 +464,39 @@ function createChart(canvas, catalog, onSelect, clock) {
     density = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.width = Math.round(rect.width * density);
     canvas.height = Math.round(rect.height * density);
-    cx = rect.width / 2;
-    cy = rect.height / 2;
+    layout(rect.width,rect.height);
+    redraw();
+  }
+  function layout(width,height) {
+    cx = width/2;
+    cy = height/2;
     font = clamp(Math.min(cx, cy) / 17, 13, 20);
     edge = Math.min(cx, cy) - font * 1.7 - 6;
     band = Math.round(font * 1.88);
     radius = Math.max(10, edge - 9 - band);
-    redraw();
+  }
+  function snapshot() {
+    // Draw from the star catalog at export resolution, independently of a
+    // phone's viewport. Repaint the interactive chart to restore hit targets.
+    const image = document.createElement('canvas');
+    image.width = image.height = 1440;
+    const previous = { ctx, density, cx, cy, hover };
+    try {
+      ctx = image.getContext('2d');
+      if (!ctx) throw new Error('浏览器无法绘制高清星图');
+      density = 2;
+      hover = null;
+      layout(720,720);
+      if (local && !horizonFog.width) prepareFog(horizonFog);
+      draw();
+      return { image, scale };
+    } finally {
+      ctx = previous.ctx;
+      density = previous.density;
+      hover = previous.hover;
+      layout(previous.cx*2,previous.cy*2);
+      draw();
+    }
   }
 
   function constrainPan() {
@@ -701,5 +730,5 @@ function createChart(canvas, catalog, onSelect, clock) {
     reset();
     if (!local) frameSelection();
   }
-  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect };
+  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect, snapshot };
 }

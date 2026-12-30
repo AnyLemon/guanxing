@@ -305,7 +305,7 @@ function connectPractice({ $, catalog, favorites, locate }) {
   $('practice-retry').onclick = () => { round = round.retry(); show() };
   plot.onclick = e => { if (e.target.dataset.choice !== undefined) answer(+e.target.dataset.choice) };
   dialog.addEventListener('keydown',e => {
-    if (!round?.current() || round.answered || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (!dialog.open || !round?.current() || round.answered || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     const key = e.key.toUpperCase();
     const index = '1234'.indexOf(key);
     if (index >= 0) answer(index);

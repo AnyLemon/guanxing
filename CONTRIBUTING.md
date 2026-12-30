@@ -13,6 +13,7 @@
 | 多目标对比、日历导出 | [src/schedule.js](src/schedule.js)、[日程测试](tests/schedule.test.cjs) |
 | 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
 | 认星练习、题库与标记 | [src/practice.js](src/practice.js)、[练习样式](src/practice.css)、[题库测试](tests/practice.test.cjs)、[触屏测试](tests/browser/practice.cjs) |
+| 星图导出、跨设备口令 | [src/share.js](src/share.js)、[样式](src/share.css)、[格式测试](tests/share.test.cjs)、[浏览器测试](tests/browser/share.cjs) |
 | 选中状态、弹窗、快捷键 | [src/app.js](src/app.js) |
 | 收藏、观测簿和备份 | [存储与校验](src/collection.js)、[记录界面](src/journal.js)、[样式](src/journal.css)、[数据测试](tests/collection.test.cjs) |
 | 布局、图层控件与帮助 | [index.html](index.html)、[src/style.css](src/style.css) |
@@ -25,6 +26,8 @@
 总览的 `note` 中用方括号标记可以点选的星名，例如 `[左枢]`。每一处标记需要唯一对应本组的一颗星。改动名称时请检查已保存的收藏键，二十八宿仍用「角」等单字，三垣总览及其他星官使用完整名称。
 
 观测记录以 `hip:` 加 HIP 编号标识恒星，以 `body:` 加天文引擎的英文标识符标记太阳系目标，以独立编号区分不同观测。修改存储时请兼容旧键，导入前校验整个文件，并确保默认备份不含经纬度。测试、截图和问题复现请使用模拟笔记与公开城市示例。
+
+分享格式以 `GX1` 标识版本，只允许已有图鉴键、目标键、UTC 分钟和可选的预设城市名。修改格式时请保留旧口令的解析测试。不要直接序列化应用状态，或在链接中保留查询参数和本机文件路径。
 
 ## 提交前检查
 

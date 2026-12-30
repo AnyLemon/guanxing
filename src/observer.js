@@ -16,6 +16,10 @@ function createObserverTools(astro) {
     ['台北', 25.03, 121.57], ['新加坡', 1.29, 103.85]
   ].map(([name, lat, lon]) => ({ name, lat, lon, offset: 480 }));
 
+  // Coordinates alone must never opt a device or custom position into a city.
+  const cityFor = site => cities.find(c => site && c.name === site.name &&
+    c.lat === site.lat && c.lon === site.lon && c.offset === site.offset);
+
   function validSite(site) {
     return !!site && [site.lat, site.lon, site.offset].every(Number.isFinite) &&
       Math.abs(site.lat) <= 90 && Math.abs(site.lon) <= 180 &&
@@ -82,6 +86,6 @@ function createObserverTools(astro) {
     return { alt, az, mag, x:-r*Math.sin(a), y:-r*Math.cos(a),
       fraction:phase_fraction, waxing:body === 'Moon' && astro.MoonPhase(time) < 180 };
   }
-  return { minute, hour, day, cities, validSite, civil, instant, bounds, zone,
+  return { minute, hour, day, cities, cityFor, validSite, civil, instant, bounds, zone,
     direction, light, observer, rotation, vector, project, bodyAt, bodyDirection };
 }

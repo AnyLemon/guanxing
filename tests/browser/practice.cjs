@@ -63,6 +63,11 @@ module.exports = async function checkPractice(browser) {
   await page.reload();
   await page.keyboard.press('p');
   assert(await page.isVisible('#practice-setup'));
+  await page.tap('#practice-start');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#practice',{state:'hidden'});
+  await page.keyboard.press('s');
+  assert(await page.isVisible('#share'),'退出练习后可立即用快捷键打开分享');
   assert.equal(await page.evaluate(()=>localStorage.getItem('guanxing.favorites.v1')),'["北斗"]');
   assert.deepEqual(errors,[]);
   await page.close();

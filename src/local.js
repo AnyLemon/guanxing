@@ -9,7 +9,7 @@ function createLocalSky({ $, chart, clock, field, notify, showEntry, openLibrary
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (clock.validSite(saved)) {
-      site = clock.cities.find(c => c.lat === saved.lat && c.lon === saved.lon && c.offset === saved.offset) ||
+      site = clock.cityFor(saved) ||
         { lat: saved.lat, lon: saved.lon, offset: saved.offset, name: '自定义地点' };
       remembered = site;
     }
@@ -151,7 +151,7 @@ function createLocalSky({ $, chart, clock, field, notify, showEntry, openLibrary
     $('wall-time').value = civil.time;
   }
   function fillSite(place) {
-    const index = clock.cities.indexOf(place);
+    const index = clock.cities.indexOf(clock.cityFor(place));
     $('city').value = index < 0 ? 'custom' : String(index);
     $('latitude').value = place.lat;
     $('longitude').value = place.lon;
