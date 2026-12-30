@@ -1,12 +1,12 @@
 # 观星 Guanxing
 
-**一张能离线打开的中国传统星图。** 沿外圈从角宿走到轸宿，或放大紫微垣，在北斗旁找到北极星。读到古人用「左枢」「右枢」标记宫门时，点一下星名就能看见它们的位置。
+**一张能离线打开的中国传统星图。** 从北斗找到北极星，再切到你所在城市的天空，看看它今晚在哪个方向。可以比较七晚的观测时段、练习认星，也能把看到的景象记进本地观测簿。
 
 An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the Sun, Moon and five planets in your local sky, plan a night and keep a private observing journal. The interface and notes are in Simplified Chinese.
 
 [下载源码 ZIP](https://github.com/AnyLemon/guanxing/archive/refs/heads/main.zip) · [查看构建与离线包](https://github.com/AnyLemon/guanxing/actions/workflows/check.yml) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/AnyLemon/guanxing/issues)
 
-![紫微垣总览。外圈可选北斗、勾陈等八个星官，右侧可点选《步天歌》中的星名。](docs/preview.png)
+![紫微垣总览。外圈可选北斗、勾陈等八个星官，右侧可点选《步天歌》中的星名。](docs/preview.jpg)
 
 ## 立即体验
 
@@ -17,7 +17,17 @@ An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the 
 
 浏览星图无需安装 Node.js、注册账号或开启本地服务器。搜索、插画、导览和天文计算均可离线使用。打开文献链接、使用设备定位可能需要联网。收藏和观测簿保存在当前浏览器，升级前建议先做一次备份。
 
+| 想做什么 | 快速入口 |
+| --- | --- |
+| 找一颗星 | 按 `/` 搜索星名或 HIP 编号，试试「北极星」「太白」或 `HIP 91262` |
+| 预演观测 | 点「当地星空」选城市和时刻，在「今夜观测」里比较多颗星或连续七晚 |
+| 户外使用 | 在当地星空按 `F` 切换实地模式，按 `R` 切换红光 |
+| 认星与测量 | 按 `P` 练习认星，按 `M` 测量两个目标间的角距 |
+| 保存与分享 | 按 `S` 导出星图或复制口令。换设备前在「观测簿」备份收藏和笔记 |
+
 ## 今晚能找到哪颗星
+
+![北京在 2026 年 12 月 24 日 22 时 50 分的星图，选中月亮，右侧可查看方位、高度和当晚计划。](docs/local-sky.jpg)
 
 点「当地星空」进入仰视星图。先点城市，选一个观测地或填写经纬度，确认当地时区。点时间改日期，拖时间轴预览一天，点「回到现在」恢复实时。默认展示北京示例，定位需主动点击，保存地点需自行勾选。
 

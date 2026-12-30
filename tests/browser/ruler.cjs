@@ -1,14 +1,9 @@
 const assert = require('node:assert/strict');
-const { resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { offline } = require('./support.cjs');
 
 module.exports = async function checkRuler(browser) {
-  const page = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
-  page.setDefaultTimeout(8000);
-  const errors = [];
-  page.on('pageerror',e=>errors.push(e.message));
-  await page.context().setOffline(true);
-  await page.goto(pathToFileURL(resolve(__dirname,'../../dist/观星-离线版.html')).href);
+  const { page, url, finish } = await offline(browser);
+  await page.goto(url);
   const value = () => page.textContent('#measure-value');
   const find = async q => {
     await page.tap('#measure-find');
@@ -66,7 +61,6 @@ module.exports = async function checkRuler(browser) {
   assert.match(await page.textContent('#measure-names'),/起点/);
   await page.tap('#measure-close');
   assert(!await page.isChecked('#measure-enable'));
-  assert.deepEqual(errors,[]);
-  await page.close();
+  await finish();
   console.log('角距、跨星官取景、时刻更新与测量导出验证通过');
 };

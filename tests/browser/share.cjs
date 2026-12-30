@@ -1,16 +1,9 @@
 const assert = require('node:assert/strict');
-const { resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
 const sharp = require('sharp');
+const { offline } = require('./support.cjs');
 
 async function checkSharing(browser) {
-  const page = await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
-  const url = pathToFileURL(resolve(__dirname,'../../dist/观星-离线版.html')).href;
-  const errors = [];
-  page.setDefaultTimeout(8000);
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('request',r=>{if (/^https?:/.test(r.url())) errors.push(r.url())});
-  await page.context().setOffline(true);
+  const { page, url, finish } = await offline(browser);
   await page.addInitScript(() => {
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw new Error('disabled')}}});
   });
@@ -95,8 +88,7 @@ async function checkSharing(browser) {
   await exit();
   await openCode('GX1|A|紫微垣|-');
   assert.equal(await page.textContent('#title'),'紫微垣');
-  assert.deepEqual(errors,[]);
-  await page.close();
+  await finish();
   console.log('高清星图、口令隐私、离线粘贴和异地回看验证通过');
 }
 

@@ -1,14 +1,9 @@
 const assert = require('node:assert/strict');
-const { resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { offline } = require('./support.cjs');
 
 module.exports = async function checkPractice(browser) {
-  const page = await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
-  const errors = [];
-  page.setDefaultTimeout(8000);
-  await page.context().setOffline(true);
-  page.on('pageerror', e => errors.push(e.message));
-  await page.goto(pathToFileURL(resolve(__dirname,'../../dist/观星-离线版.html')).href);
+  const { page, url, finish } = await offline(browser);
+  await page.goto(url);
   await page.tap('#browse');
   await page.tap('#practice-launch');
   assert(await page.isHidden('#library'));
@@ -69,7 +64,6 @@ module.exports = async function checkPractice(browser) {
   await page.keyboard.press('s');
   assert(await page.isVisible('#share'),'退出练习后可立即用快捷键打开分享');
   assert.equal(await page.evaluate(()=>localStorage.getItem('guanxing.favorites.v1')),'["北斗"]');
-  assert.deepEqual(errors,[]);
-  await page.close();
+  await finish();
   console.log('认星练习、星图核对、续答与错题重练验证通过');
 };

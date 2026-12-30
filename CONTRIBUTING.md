@@ -9,7 +9,7 @@
 | 投影、缩放、连线、标签 | [src/chart.js](src/chart.js) |
 | 两点角距与球面短弧 | [src/ruler.js](src/ruler.js)、[计算测试](tests/ruler.test.cjs)、[触屏测试](tests/browser/ruler.cjs) |
 | 当地星空、时区与观测地 | [src/observer.js](src/observer.js)、[src/local.js](src/local.js)、[计算说明](docs/OBSERVING.md) |
-| 实地模式、方向跟随与红光 | [src/field.js](src/field.js)、[src/field.css](src/field.css)、[浏览器测试](tests/offline.cjs) |
+| 实地模式、方向跟随与红光 | [src/field.js](src/field.js)、[src/field.css](src/field.css)、[浏览器测试](tests/browser/field.cjs) |
 | 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[样式](src/plan.css)、[计算测试](tests/observer.test.cjs) |
 | 多目标对比、日历导出 | [src/schedule.js](src/schedule.js)、[日程测试](tests/schedule.test.cjs) |
 | 七夜对比、时长统计 | [src/week.js](src/week.js)、[浏览器测试](tests/browser/week.cjs) |
@@ -36,6 +36,20 @@
 1. 在 Node.js 22 或更高版本执行 `npm ci`，首次运行浏览器测试前执行 `npx playwright install chromium`。有本地 Chromium 时也可用环境变量 `CHROMIUM_PATH` 指向其可执行文件。
 2. 运行 `npm run check`。测试覆盖星表、源码入口、打包后的网页、独立离线文件及模拟的子目录部署。单独检查数据可运行 `npm test`，无需安装依赖。
 3. 界面改动请附上桌面和手机截图，检查键盘焦点和触摸操作。不要提交生成的 HTML、`dist/`、日志、个人路径或访问令牌。
+
+## 只复测一个功能
+
+修改页面后先运行 `npm run build`，再按需要选择分组。例如 `npm run test:browser -- week schedule` 会验证七夜和多目标对比。省略分组时运行全部测试。
+
+| 测试范围 | 分组 |
+| --- | --- |
+| 源码、静态网站和离线版的共同交互 | `entry` |
+| 触摸、禁用存储、实地模式 | `touch`、`field` |
+| 日月五星、整晚计划和七夜对比 | `bodies`、`schedule`、`week` |
+| 认星、分享、测量和观测记录 | `practice`、`share`、`ruler`、`journal` |
+| 模拟静态网站子目录部署 | `pages` |
+
+[测试入口](tests/offline.cjs)负责选择分组。[共用的离线环境](tests/browser/support.cjs)为每个场景创建独立浏览器上下文，检查未捕获的页面错误、意外网络请求和单文件版的外部依赖。向页面添加资源时请核对[网站打包](tools/site.mjs)、[单文件打包](tools/standalone.mjs)和[发布目录检查](tests/browser/pages.cjs)。
 
 提交代码或素材前，请确认有权按[对应许可](NOTICE.md)分享。新增外部数据、图片或文字请提供来源、作者和许可链接。
 

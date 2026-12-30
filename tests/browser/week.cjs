@@ -1,15 +1,9 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { resolve } = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { offline } = require('./support.cjs');
 
 module.exports = async function checkWeek(browser) {
-  const page = await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
-  page.setDefaultTimeout(8500);
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  await page.context().setOffline(true);
-  const url = pathToFileURL(resolve(__dirname,'../../dist/观星-离线版.html')).href;
+  const { page, url, finish } = await offline(browser);
   const load = async (target,iso) => {
     await page.goto(url+'#gx='+encodeURIComponent('GX1|L|'+target+'|'+iso+'|北京'));
     await page.waitForSelector('#night-plan');
@@ -68,7 +62,6 @@ module.exports = async function checkWeek(browser) {
   await page.keyboard.press('Escape');
   await load('body:Sun','2026-12-25T04:00Z');
   assert(await page.isHidden('#week-mode'));
-  assert.deepEqual(errors,[]);
-  await page.close();
+  await finish();
   console.log('七夜对比、跨日回看、日历与日期边界验证通过');
 };

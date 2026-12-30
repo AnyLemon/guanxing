@@ -13,19 +13,19 @@ function write(file, content) {
   total += Buffer.byteLength(content);
 }
 
-for (const file of [
-  'src/app.js', 'src/catalog.js', 'src/chart.js', 'src/local.js', 'src/observer.js', 'src/plan.js',
-  'src/collection.js', 'src/journal.js', 'src/journal.css',
-  'src/plan.css', 'src/schedule.js', 'src/week.js',
-  'src/field.js', 'src/field.css',
-  'src/practice.js', 'src/practice.css',
-  'src/share.js', 'src/share.css', 'src/ruler.js',
-  'vendor/astronomy.browser.min.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md'
-]) {
-  write(file, read(file));
+// The page defines the runtime dependencies. Only ship referenced scripts
+// and styles in the public source directories, never whole directories.
+const html = read('index.html').toString();
+const files = new Set(['assets/mark.svg','NOTICE.md']);
+for (const [,file] of html.matchAll(/(?:<script src|<link rel="stylesheet" href)="([^"]+)"/g)) {
+  if (!/^(?:src\/[\w-]+\.(?:js|css)|data\/[\w-]+\.js|vendor\/astronomy\.browser\.min\.js)$/.test(file)) {
+    throw new Error('请检查要发布的页面资源 ' + file);
+  }
+  if (file !== 'src/style.css') files.add(file);
 }
+for (const file of files) write(file, read(file));
 write('LICENSE.txt', read('LICENSE'));
-write('index.html', read('index.html').toString().replace('href="LICENSE"', 'href="LICENSE.txt"'));
+write('index.html', html.replace('href="LICENSE"', 'href="LICENSE.txt"'));
 let css = read('src/style.css').toString();
 for (const name of ['night', 'guardians', 'enclosures']) {
   const src = 'assets/' + name + '.png';
