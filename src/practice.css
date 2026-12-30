@@ -1,0 +1,102 @@
+/* Recognition exercises. All of the letter choices are also real buttons. */
+#practice-launch, #practice-home {
+  margin: 0 14px 0 auto; color: var(--gold); font-size: 14px; gap: 4px;
+}
+#practice-launch svg { width: 16px }
+#practice {
+  width: min(94vw, 560px); max-height: 92dvh; font-size: 14px; color: #c8d7e8;
+  overscroll-behavior: contain;
+}
+#practice .dialog-head { border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 14px }
+#practice p { font-size: 14px; line-height: 1.75 }
+#practice h3 { letter-spacing: .04em; line-height: 1.55; color: var(--paper); margin: 14px 0 }
+#practice h3:focus { outline: none }
+#practice button { min-height: 41px }
+#practice :where(.practice-types,#practice-choices) {
+  display: grid; gap: 9px; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 18px 0 8px;
+}
+#practice :where(.practice-types,#practice-choices) button {
+  border: 1px solid #a4b4c249; border-radius: 5px; padding: 3px; font: 17px var(--serif);
+  color: #e3e5e8; background: #182a4173;
+}
+#practice .practice-types button[aria-pressed=true], #practice .practice-types button:hover,
+#practice #practice-choices button:enabled:hover {
+  color: var(--gold); background: #d2b98611; border-color: #e2b570b0;
+}
+#practice .practice-types button[aria-pressed=true] { box-shadow: inset 0 -2px 0 #e3bf80 }
+#practice #practice-example { min-height: 48px; font-size: 13px; color: #b5c7dc; margin-bottom: 12px }
+#practice-setup label { display: grid; gap: 7px; font-size: 14px }
+#practice select {
+  min-width: 0; max-width: 100%; width: 100%; height: 42px; color: var(--paper);
+  padding: 0 7px; border-radius: 5px; background: #0d1e33; border: 1px solid #92aaca6b;
+}
+#practice #practice-count { margin-top: 15px; font-size: 13px; color: #adbed3 }
+#practice-start { width: 100%; margin-top: 8px }
+.practice-progress, .practice-row, #practice-review button {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+.practice-progress { color: #adbed3; font-size: 13px }
+#practice-progress { flex: 1; min-width: 20px; height: 7px; accent-color: var(--gold) }
+#practice-chart {
+  width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid #7e9dbf3b;
+  user-select: none; background: radial-gradient(ellipse at center, #132c49, #061322 80%);
+}
+#practice-chart [data-choice] { cursor: pointer }
+#practice-chart text { font-family: Georgia, serif; font-weight: 600 }
+#practice #practice-choices { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 11px 0 3px }
+#practice #practice-choices.triple { grid-template-columns: repeat(3,minmax(0,1fr)) }
+#practice #practice-choices button { position: relative; min-height: 45px; padding: 4px 26px }
+#practice-choices kbd {
+  display: inline-block; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 19px; font: 13px/17px Georgia, serif; opacity: .7;
+}
+#practice #practice-choices [data-result=correct] { color: #9bedcf; border-color: #90dabc; background: #74d3a511; opacity: 1 }
+#practice #practice-choices [data-result=missed] { color: #ffb29a; border-color: #d58d78; opacity: 1 }
+#practice-choices [data-result]::after { position: absolute; right: 9px; font: 15px sans-serif; content: "✓" }
+#practice-choices [data-result=missed]::after { content: "×" }
+#practice-feedback:not(:empty) { padding-top: 11px }
+#practice-feedback strong { color: var(--gold); font-weight: normal }
+#practice-feedback p { margin: 4px 0; font-size: 13px }
+.practice-row { color: var(--gold); margin-top: 12px }
+.practice-row span { font-size: 13px; color: #a7bad0 }
+.practice-row .gold-button { min-width: 45%; padding-inline: 20px }
+#practice-thinking { margin-top: 5px }
+#practice-thinking .tap-tip { display: none }
+#practice-map svg { width: 18px }
+#practice-review { max-height: 42dvh; overflow-y: auto; margin: 14px 0 }
+#practice-review button { width: 100%; border-bottom: 1px solid var(--rule); padding-block: 6px; text-align: left }
+#practice-review button span:first-child { color: var(--gold); flex-shrink: 0; font: 16px var(--serif) }
+#practice-review button span:last-child { flex-shrink: 0; color: #93debf; font-size: 13px }
+#practice-review [data-result=missed] span:last-child { color: #f7ae97 }
+#practice-review small { margin-right: auto; font-size: 13px; color: #b3c5d5 }
+@media (max-width: 540px) {
+  #practice { padding: 14px; max-height: 94dvh }
+  #practice .dialog-head { margin-bottom: 8px; padding-bottom: 6px }
+  #practice-launch, #practice-home { font-size: 13px; margin-right: 5px }
+  #practice h3 { margin: 9px 0; font-size: 17px }
+  #practice #practice-choices button { font-size: 16px; padding: 5px 16px }
+  #practice-choices kbd { display: none }
+  #practice-thinking .tap-tip { display: inline }
+  #practice-thinking .key-tip { display: none }
+  #practice-choices [data-result]::after { right: 5px; font-size: 13px }
+  #practice .practice-types button { font-size: 15px }
+  .practice-row, .practice-progress, #practice-review button { gap: 8px }
+}
+@media (max-width: 360px) {
+  #practice-launch i { display: none }
+  #practice .dialog-head h2, #library-title { font-size: 22px }
+  #practice-setup .form-line { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 8px }
+  #practice #practice-choices button { font-size: 15px }
+}
+@media (max-height: 500px) and (min-width: 620px) {
+  #practice { width: min(94vw, 830px); max-height: 95dvh; padding: 8px 16px }
+  #practice .dialog-head { margin: 0 0 6px; padding: 0 }
+  #practice .dialog-head h2 { font-size: 22px }
+  #practice-round { display: grid; grid-template-columns: 43% minmax(0,1fr); column-gap: 15px }
+  #practice-chart { grid-column: 1; grid-row: 1 / 6; align-self: start }
+  #practice-round > :not(#practice-chart) { grid-column: 2 }
+  #practice-round #practice-question { margin: 4px 0; font-size: 16px }
+  #practice #practice-choices { margin-top: 3px }
+  #practice #practice-choices button { min-height: 38px; padding-inline: 15px; font-size: 15px }
+  #practice-choices kbd { display: none }
+}

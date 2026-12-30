@@ -13,9 +13,8 @@ function createChart(canvas, catalog, onSelect, clock) {
   const localTargets = [...bodies, ...namedStars];
   for (const s of stars.values()) {
     s.vector = clock.vector(s.ra, s.dec);
-    const a = (s.ra - 60) * tau / 360, r = (90 - s.dec) / 150;
-    s.x = s.fixedX = r * Math.cos(a);
-    s.y = s.fixedY = r * Math.sin(a);
+    s.x = s.fixedX;
+    s.y = s.fixedY;
   }
   let local = false, sun = null;
   const landmarks = [11767, 69673, 32349, 91262, 97649, 102098, 113368, 24608, 54061, 80763, 27989, 65474];
@@ -698,5 +697,9 @@ function createChart(canvas, catalog, onSelect, clock) {
   resize();
   new ResizeObserver(resize).observe(canvas);
   zoom(1);
-  return { select, reset, setHorizon, brightStars, face, limitMagnitude };
+  function inspect() {
+    reset();
+    if (!local) frameSelection();
+  }
+  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect };
 }

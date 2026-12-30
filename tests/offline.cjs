@@ -4,6 +4,7 @@ const { resolve, relative } = require('node:path');
 const { readFileSync, readdirSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const checkPractice = require('./browser/practice.cjs');
 
 async function checkArt(page, ...selectors) {
   await page.evaluate(async selectors => {
@@ -713,6 +714,7 @@ async function checkPages(browser) {
     'src/collection.js', 'src/journal.js', 'src/journal.css',
     'src/plan.css', 'src/schedule.js',
     'src/field.js', 'src/field.css',
+    'src/practice.js', 'src/practice.css',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
     'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
@@ -751,6 +753,7 @@ async function checkPages(browser) {
     await checkField(browser);
     await checkBodies(browser);
     await checkSchedule(browser);
+    await checkPractice(browser);
     await checkJournal(browser);
     await checkPages(browser);
   } finally {

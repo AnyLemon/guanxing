@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="src/plan.css">
   <link rel="stylesheet" href="src/journal.css">
   <link rel="stylesheet" href="src/field.css">
+  <link rel="stylesheet" href="src/practice.css">
 </head>
 <body>
   <svg class="filters" aria-hidden="true" focusable="false" width="0" height="0">
@@ -309,7 +310,11 @@
     </form>
   </dialog>
   <dialog id="library" aria-labelledby="library-title">
-    <div class="dialog-head"><h2 id="library-title">星宿图鉴</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div class="dialog-head">
+      <h2 id="library-title">星宿图鉴</h2>
+      <button id="practice-launch" title="认星练习 (P)"><i data-icon="spark"></i><span>认星练习</span></button>
+      <button data-close aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
     <div class="filter"><label><i data-icon="search"></i><input id="query" type="search" placeholder="星名、行星、拼音或 HIP 编号" aria-label="搜索图鉴" autocomplete="off"></label>
       <button id="saved" aria-pressed="false"><i data-icon="bookmark"></i>收藏</button></div>
     <div id="book-modes" role="group" aria-label="图鉴分类">
@@ -318,6 +323,59 @@
       <button id="book-bodies" aria-pressed="false">日月五星</button>
     </div>
     <div id="matches"></div>
+  </dialog>
+  <dialog id="practice" aria-labelledby="practice-title">
+    <div class="dialog-head">
+      <h2 id="practice-title">认星练习</h2>
+      <button id="practice-home" hidden>换一组</button>
+      <button data-close aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
+    <section id="practice-setup">
+      <p>从星图里挑一组星官。答完可以回到星盘确认位置，再回来继续练习。</p>
+      <div class="practice-types" role="group" aria-label="题型">
+        <button data-exercise="shape" aria-pressed="true">辨星形</button>
+        <button data-exercise="locate" aria-pressed="false">找星名</button>
+        <button data-exercise="region" aria-pressed="false">分天区</button>
+      </div>
+      <p id="practice-example"></p>
+      <div class="form-line">
+        <label>练习范围<select id="practice-group">
+          <option value="all">全部星官</option>
+          <option value="mansions">二十八宿</option>
+          <option value="enclosures">三垣星官</option>
+          <option value="saved">我的收藏</option>
+        </select></label>
+        <label>每轮题数<select id="practice-size">
+          <option value="5">5 题</option><option value="10">10 题</option><option value="60">全部</option>
+        </select></label>
+      </div>
+      <p id="practice-count" role="status"></p>
+      <button id="practice-start" class="gold-button">开始练习</button>
+    </section>
+    <section id="practice-round" hidden>
+      <div class="practice-progress"><span id="practice-step"></span><progress id="practice-progress"></progress><span id="practice-score"></span></div>
+      <h3 id="practice-question" tabindex="-1"></h3>
+      <svg id="practice-chart" viewBox="0 0 420 216" role="img" aria-label="星官示意图"></svg>
+      <div id="practice-choices" role="group" aria-labelledby="practice-question"></div>
+      <div id="practice-feedback" role="status"></div>
+      <div id="practice-thinking" class="practice-row">
+        <span class="key-tip" id="practice-key"></span><span class="tap-tip" id="practice-tap"></span>
+        <button id="practice-reveal">看答案</button>
+      </div>
+      <div id="practice-answered" class="practice-row" hidden>
+        <button id="practice-map"><i data-icon="dots"></i>星图核对</button>
+        <button id="practice-next" class="gold-button">下一题</button>
+      </div>
+    </section>
+    <section id="practice-summary" hidden>
+      <h3 id="practice-result" tabindex="-1"></h3>
+      <p>点星官回到星盘。直接看过答案的题也会列入错题。</p>
+      <div id="practice-review"></div>
+      <div class="practice-row">
+        <button id="practice-retry">重练错题</button>
+        <button id="practice-again" class="gold-button">再来一轮</button>
+      </div>
+    </section>
   </dialog>
   <dialog id="help" aria-labelledby="help-title">
     <div class="dialog-head"><h2 id="help-title">观星指南</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
@@ -332,6 +390,8 @@
       <p>点「图层」或按 R 可切换红光，亮度只影响本页。调低恒星视星等上限可以减少星点，数值越小显示的星越亮，选中的恒星仍会保留。浏览器菜单和系统弹窗可能保持原来的颜色。</p>
       <h3>安排一晚的观测</h3>
       <p>在当地星空点「今夜观测」，再点「多目标对比」。每行绿色时间条代表满足筛选条件的分钟。点选一段可查看最高点，点「记为计划」将这个时刻存入观测簿。对比时可下载日历，文件只含目标和时段等观测信息，不含地点或笔记。</p>
+      <h3>认星练习</h3>
+      <p>从星宿图鉴点「认星练习」或按 P。可以看连线辨认星官、从字母中选择星的位置，或判断它属于哪一象、哪一组。练习图沿用固定星图的朝向和连线，按每组星的范围单独放大。关闭后可继续这一轮，刷新页面会清空练习进度。</p>
       <h3>观测簿</h3>
       <p>点「记一笔」保存所选目标的时间、观测结果和笔记。观测地坐标需单独勾选。点「回看星图」可按记录时间预演，未保存地点的记录会沿用当前观测地。坐标的记忆、记录和导出分别控制。更换设备或移动文件前，可在「观测簿」备份观测记录和图鉴收藏。</p>
       <h3>旋转与缩放</h3>
@@ -355,7 +415,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.8.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.9.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
@@ -371,6 +431,7 @@
   <script src="src/schedule.js"></script>
   <script src="src/plan.js"></script>
   <script src="src/field.js"></script>
+  <script src="src/practice.js"></script>
   <script src="src/local.js"></script>
   <script src="src/chart.js"></script>
   <script src="src/app.js"></script>

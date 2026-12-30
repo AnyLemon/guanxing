@@ -18,6 +18,7 @@ for (const file of [
   'src/collection.js', 'src/journal.js', 'src/journal.css',
   'src/plan.css', 'src/schedule.js',
   'src/field.js', 'src/field.css',
+  'src/practice.js', 'src/practice.css',
   'vendor/astronomy.browser.min.js', 'data/lore.js', 'data/atlas.js', 'data/sky.js', 'assets/mark.svg', 'NOTICE.md'
 ]) {
   write(file, read(file));

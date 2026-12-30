@@ -202,6 +202,17 @@ $('explore').onclick = () => {
   $('next').focus({ preventScroll: true });
 };
 choose(lastMansion);
+const practice = connectPractice({
+  $, catalog, favorites,
+  locate: (entry, star) => {
+    localSky.close();
+    choose(entry,star);
+    chart.inspect();
+    $('sky').focus({preventScroll:true});
+    $('sky').scrollIntoView({block:'nearest'});
+    notify('按 P 或在星宿图鉴中继续练习');
+  }
+});
 const journalUI = connectJournal({
   $, catalog, clock: skyClock, localSky, collection, notify, updateBookmark, downloadBlob,
   target: () => localSky.active ? localSky.target :
@@ -389,6 +400,10 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('select, input[type=range]')) return;
   if (e.key === 'Escape' && field.active) return field.close();
   if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
+  if (!e.repeat && e.key.toLowerCase() === 'p') {
+    toggleLayers(false);
+    return practice.open();
+  }
   if (!e.repeat && e.key.toLowerCase() === 'f' && localSky.active) {
     toggleLayers(false);
     return field.active ? field.close() : field.open();

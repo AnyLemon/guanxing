@@ -12,6 +12,7 @@
 | 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[样式](src/plan.css)、[计算测试](tests/observer.test.cjs) |
 | 多目标对比、日历导出 | [src/schedule.js](src/schedule.js)、[日程测试](tests/schedule.test.cjs) |
 | 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
+| 认星练习、题库与标记 | [src/practice.js](src/practice.js)、[练习样式](src/practice.css)、[题库测试](tests/practice.test.cjs)、[触屏测试](tests/browser/practice.cjs) |
 | 选中状态、弹窗、快捷键 | [src/app.js](src/app.js) |
 | 收藏、观测簿和备份 | [存储与校验](src/collection.js)、[记录界面](src/journal.js)、[样式](src/journal.css)、[数据测试](tests/collection.test.cjs) |
 | 布局、图层控件与帮助 | [index.html](index.html)、[src/style.css](src/style.css) |

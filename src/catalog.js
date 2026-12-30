@@ -3,8 +3,12 @@
 // One object per figure and one object per star. The chart, search results,
 // keyboard navigation and bookmarks all use the same identities.
 function createCatalog(sky, lore, atlas) {
-  const stars = new Map(sky.stars.map(([hip, ra, dec, mag]) =>
-    [hip, { hip, ra, dec, mag, name: sky.names[hip] }]));
+  // The atlas and recognition exercises share the same unrotated projection.
+  const stars = new Map(sky.stars.map(([hip, ra, dec, mag]) => {
+    const angle = (ra - 60) * Math.PI / 180, radius = (90 - dec) / 150;
+    const fixedX = radius * Math.cos(angle), fixedY = radius * Math.sin(angle);
+    return [hip, { hip, ra, dec, mag, name: sky.names[hip], fixedX, fixedY }];
+  }));
   const quadrants = [
     { name: '东方青龙', color: '#7adcc4' },
     { name: '北方玄武', color: '#93c3f8' },
