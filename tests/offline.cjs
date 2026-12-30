@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
 const checkPractice = require('./browser/practice.cjs');
 const { checkSharing, checkWebLink } = require('./browser/share.cjs');
 const checkWeek = require('./browser/week.cjs');
+const checkRuler = require('./browser/ruler.cjs');
 
 async function checkArt(page, ...selectors) {
   await page.evaluate(async selectors => {
@@ -717,7 +718,7 @@ async function checkPages(browser) {
     'src/plan.css', 'src/schedule.js', 'src/week.js',
     'src/field.js', 'src/field.css',
     'src/practice.js', 'src/practice.css',
-    'src/share.js', 'src/share.css',
+    'src/share.js', 'src/share.css', 'src/ruler.js',
     'assets/guardians.webp', 'assets/enclosures.webp', 'assets/mark.svg', 'assets/night.webp',
     'data/atlas.js', 'data/lore.js', 'data/sky.js', 'src/local.js', 'src/observer.js', 'src/plan.js', 'vendor/astronomy.browser.min.js'
   ].sort(), '请检查发布目录中的文件');
@@ -760,6 +761,7 @@ async function checkPages(browser) {
     await checkWeek(browser);
     await checkPractice(browser);
     await checkSharing(browser);
+    await checkRuler(browser);
     await checkJournal(browser);
     await checkPages(browser);
   } finally {

@@ -472,3 +472,21 @@ button.gold-button:hover:not(:disabled) { color: #0e1926; background: #f5d59d }
   #matches .body-row small { font-size: 11px }
   #night-plan, #solar-list { font-size: 13px }
 }
+
+/* The ruler takes its own line so it never covers a star or a hit target. */
+#measure {
+  flex: none; width: min(96%,440px); display: flex; align-items: center; gap: 5px;
+  min-height: 44px; border: 1px solid #96e2cf57; border-radius: 6px; padding: 3px 7px;
+  color: var(--paper); background: #0a2130e8; font-size: 14px;
+}
+#measure [role=status] { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 9px }
+#measure-value { color: #95f0d6; white-space: nowrap; font-variant-numeric: tabular-nums }
+#measure-note { color: var(--gold); font-size: 12px }
+#measure button { min-width: 34px; min-height: 36px; color: var(--gold) }
+#measure button:disabled { opacity: .45 }
+#measure svg { width: 18px }
+@media (max-width: 500px), (max-height: 500px) {
+  #measure { font-size: 13px; gap: 3px }
+  #measure-names { width: 100% }
+  #measure [role=status] { gap: 0 6px }
+}

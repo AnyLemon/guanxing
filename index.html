@@ -46,6 +46,12 @@
         <canvas id="sky" tabindex="0" aria-label="三垣二十八宿星图。拖动旋转，放大后拖动平移。按左右方向键切换条目，加减号缩放，数字零复位。"></canvas>
         <div id="tooltip" hidden></div>
       </div>
+      <div id="measure" hidden role="group" aria-label="角距测量">
+        <div role="status"><span id="measure-names"></span><span id="measure-value"></span><small id="measure-note" hidden>有目标在地平线下</small></div>
+        <button id="measure-base" title="以当前选中的星为新起点">换起点</button>
+        <button id="measure-find" title="搜索星名" aria-label="搜索测量目标"><i data-icon="search"></i></button>
+        <button id="measure-close" title="结束测量 (M)" aria-label="结束测量"><i data-icon="close"></i></button>
+      </div>
       <div class="toolbar" role="group" aria-label="星图控制">
         <button id="layers" aria-expanded="false" aria-controls="options"><i data-icon="layers"></i>图层</button>
         <div id="options" hidden role="group" aria-label="选择图层">
@@ -53,6 +59,7 @@
           <label><input type="checkbox" data-layer="labels" checked>星名标注</label>
           <label><input type="checkbox" data-layer="grid" checked><span id="grid-label">赤道网格</span></label>
           <label><input type="checkbox" data-layer="extra" checked>其他星官</label>
+          <label><input type="checkbox" id="measure-enable" aria-controls="measure">角距测量</label>
           <label id="bodies-layer" hidden><input id="show-bodies" type="checkbox" data-layer="bodies" checked>日月五星</label>
           <div class="sky-limit">
             <label for="mag-limit">恒星上限 <output id="mag-label" for="mag-limit">全部</output></label>
@@ -430,6 +437,8 @@
       <p>点「记一笔」保存所选目标的时间、观测结果和笔记。观测地坐标需单独勾选。点「回看星图」可按记录时间预演，未保存地点的记录会沿用当前观测地。坐标的记忆、记录和导出分别控制。更换设备或移动文件前，可在「观测簿」备份观测记录和图鉴收藏。</p>
       <h3>旋转与缩放</h3>
       <p>一倍时沿星盘拖动可旋转。用滚轮、双指或加减按钮缩放，放大后拖动可平移。点击复位回到全图。左右方向键切换星宿或星官，按 / 搜索，按 Esc 关闭弹窗。书签收藏当前星宿、星官或总览，保存在当前浏览器。</p>
+      <h3>两颗星隔多远</h3>
+      <p>先选一颗星，在「图层」开启「角距测量」或按 M。再点星图或搜索另一颗星，查看两者在天球上的夹角。点「换起点」可从第二颗星接着量。切换固定星图和当地星空时重新取起点。星体在地平线下时仍可计算角距，不画连线。</p>
       <h3>分享星图</h3>
       <p>在星图工具栏点「分享」或按 S，可下载打开分享面板时的高清星图。把口令粘贴到另一台设备的星图搜索框即可定位。网页部署版还可以复制链接。口令和链接保留目标及当地星空的时刻，不含缩放、旋转或图层设置。</p>
       <p>城市名称默认不附带。没有城市时，接收者按自己的观测地查看同一时刻。自定义坐标、笔记和文件路径不会写入口令。图片仍可通过星空和时间推测大致地域，请检查后再分享。</p>
@@ -452,7 +461,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.11.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.12.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
@@ -472,6 +481,7 @@
   <script src="src/practice.js"></script>
   <script src="src/share.js"></script>
   <script src="src/local.js"></script>
+  <script src="src/ruler.js"></script>
   <script src="src/chart.js"></script>
   <script src="src/app.js"></script>
 </body>

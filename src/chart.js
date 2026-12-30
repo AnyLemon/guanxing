@@ -2,7 +2,7 @@
 
 // The index follows the traditional sequence. The stars themselves use an
 // azimuthal equidistant projection of J2000 coordinates about the north pole.
-function createChart(canvas, catalog, onSelect, clock) {
+function createChart(canvas, catalog, onSelect, clock, ruler) {
   let ctx = canvas.getContext('2d');
   const tip = document.querySelector('#tooltip');
   const tau = 2 * Math.PI;
@@ -29,7 +29,8 @@ function createChart(canvas, catalog, onSelect, clock) {
   const isPrimary = f => local ? f === selected || f.kind === 'mansion' : area ? f.area === area : f.kind === 'mansion';
   const visible = f => f.kind === 'body' ? local && layers.bodies : layers.extra || isPrimary(f);
   let magnitudeLimit = Infinity;
-  const plotted = s => (!local || s.alt >= 0) && (s.body || s === focused || s.mag <= magnitudeLimit);
+  const plotted = s => (!local || s.alt >= 0) &&
+    (s.body || s === focused || s === ruler.anchor || s.mag <= magnitudeLimit);
   function indexGeometry() {
     const items = area ? area.figures : mansions;
     const step = tau / items.length;
@@ -352,7 +353,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       });
     }
     function label(star, text, active) {
-      if (!plotted(star)) return;
+      if (!plotted(star) || labels.some(b=>b.star===star)) return;
       const {u, v} = star;
       if (u*u + v*v > radius * radius) return;
       ctx.font = (active ? h + 1 : h) + 'px ' + serif;
@@ -390,6 +391,9 @@ function createChart(canvas, catalog, onSelect, clock) {
     }
     if (!layers.labels) return;
     if (marked) label(marked, starName(marked), true);
+    if (ruler.anchor && ruler.anchor !== marked && (layers.bodies || !ruler.anchor.body)) {
+      label(ruler.anchor,starName(ruler.anchor),true);
+    }
     if (marked && scale >= 2) {
       for (const s of selected.members) if (s !== marked) label(s, starName(s), false);
     }
@@ -454,6 +458,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       for (const s of bodies) if (s !== focused) drawBody(s);
       if (focused?.body) drawBody(focused);
     }
+    ruler.draw(ctx,radius,scale,angle,offsetX,offsetY,layers.bodies);
     drawLabels();
     ctx.restore();
     drawIndex();
@@ -489,7 +494,7 @@ function createChart(canvas, catalog, onSelect, clock) {
       layout(720,720);
       if (local && !horizonFog.width) prepareFog(horizonFog);
       draw();
-      return { image, scale };
+      return { image, scale, measurement:ruler.caption };
     } finally {
       ctx = previous.ctx;
       density = previous.density;
@@ -528,11 +533,11 @@ function createChart(canvas, catalog, onSelect, clock) {
     offsetY = -scale * (x * Math.sin(angle) + y * Math.cos(angle));
     constrainPan();
   }
-  function frameSelection() {
-    const xs = selected.members.map(s => s.x), ys = selected.members.map(s => s.y);
+  function frameSelection(members = selected.members) {
+    const xs = members.map(s => s.x), ys = members.map(s => s.y);
     const x = (Math.min(...xs) + Math.max(...xs)) / 2;
     const y = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const r = Math.max(...selected.members.map(s => Math.hypot(s.x - x, s.y - y)));
+    const r = Math.max(...members.map(s => Math.hypot(s.x - x, s.y - y)));
     // Include the whole group with room for labels, even if it is just one star.
     zoom(Math.min(selected === area ? 3.6 : 5, .77 / Math.max(r, .01)));
     centerOn(x, y);
@@ -542,6 +547,20 @@ function createChart(canvas, catalog, onSelect, clock) {
     selected = entry;
     area = entry.kind === 'area' ? entry : entry.area;
     focused = star || entry.main;
+    ruler.select(focused,local);
+    if (ruler.caption && !keepView && (!local || (focused.alt>=0 && ruler.anchor.alt>=0))) {
+      if (local && scale===1) redraw();
+      else {
+        // When a search crosses figures, keep both ends in the field of view.
+        const pair = [ruler.anchor,focused];
+        frameSelection(pair);
+        const c = Math.cos(angle), s = Math.sin(angle);
+        if (pair.some(p => Math.hypot((p.x*c-p.y*s)*scale+offsetX,
+          (p.x*s+p.y*c)*scale+offsetY) > .98)) zoom(1);
+      }
+      clearHover();
+      return;
+    }
     if (local) {
       if (!keepView && scale > 1 && focused?.alt >= 0) centerOn(focused.x, focused.y);
       clearHover();
@@ -730,5 +749,5 @@ function createChart(canvas, catalog, onSelect, clock) {
     reset();
     if (!local) frameSelection();
   }
-  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect, snapshot };
+  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect, snapshot, redraw };
 }

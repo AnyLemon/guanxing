@@ -7,6 +7,7 @@
 | 想改什么 | 从哪里开始 |
 | --- | --- |
 | 投影、缩放、连线、标签 | [src/chart.js](src/chart.js) |
+| 两点角距与球面短弧 | [src/ruler.js](src/ruler.js)、[计算测试](tests/ruler.test.cjs)、[触屏测试](tests/browser/ruler.cjs) |
 | 当地星空、时区与观测地 | [src/observer.js](src/observer.js)、[src/local.js](src/local.js)、[计算说明](docs/OBSERVING.md) |
 | 实地模式、方向跟随与红光 | [src/field.js](src/field.js)、[src/field.css](src/field.css)、[浏览器测试](tests/offline.cjs) |
 | 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[样式](src/plan.css)、[计算测试](tests/observer.test.cjs) |

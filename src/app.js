@@ -67,7 +67,15 @@ window.addEventListener('resize', paintDusk);
 
 const catalog = createCatalog(SKY, LORE, ATLAS);
 const skyClock = createObserverTools(Astronomy);
-const chart = createChart($('sky'), catalog, choose, skyClock);
+const ruler = connectRuler({
+  $, search: () => openLibrary(true),
+  refresh: () => {
+    toggleLayers(false);
+    chart.redraw();
+    $('sky').focus({preventScroll:true});
+  }
+});
+const chart = createChart($('sky'), catalog, choose, skyClock, ruler);
 const field = connectField({ $, chart, clock:skyClock });
 const localSky = createLocalSky({ $, chart, clock: skyClock, field, notify, showEntry: choose, openLibrary, updateBookmark });
 let selected, currentStar, lastMansion = catalog.mansions[0], lastArea = catalog.areas[0];
@@ -432,6 +440,7 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('select, input[type=range]')) return;
   if (e.key === 'Escape' && field.active) return field.close();
   if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
+  if (!e.repeat && e.key.toLowerCase() === 'm') return $('measure-enable').click();
   if (!e.repeat && e.key.toLowerCase() === 's') {
     toggleLayers(false);
     return sharing.open();

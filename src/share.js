@@ -130,6 +130,7 @@ function drawCard(canvas, view, map, city) {
   g.strokeRect(18,18,764,964);
   for (const x of [18,782]) for (const y of [18,982]) diamond(x,y,3);
   print('观 星',51,56,27,golden,'left',serif,'bold');
+  if (map.measurement) print(map.measurement,380,55,18,'#a8eddc','center',sans,'normal',365);
   print(view.heading + '  ·  ' + map.scale.toFixed(1) + '×',749,55,19,golden,'right');
   line(50,750,83);
   diamond(400,83,3);
@@ -178,9 +179,9 @@ function connectSharing({ $, clock, catalog, chart, snapshot, restore, notify, d
     $('card-summary').textContent = view.subtitle;
     $('card-privacy').textContent = state.local ?
       '不含经纬度和笔记。星空和时间可能反映大致地域，分享前请检查预览。' : '仅分享图鉴内容，不含收藏或笔记。';
-    canvas.setAttribute('aria-label',[view.subject,view.subtitle,view.annotation].join('。'));
     try {
       map = chart.snapshot();
+      canvas.setAttribute('aria-label',[view.subject,view.subtitle,map.measurement,view.annotation].filter(Boolean).join('。'));
       update();
     } catch {
       release();
