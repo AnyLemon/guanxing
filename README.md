@@ -2,7 +2,7 @@
 
 **一张能离线打开的中国传统星图。** 从北斗找到北极星，再切到你所在城市的天空，看看它今晚在哪个方向。可以比较七晚的观测时段、练习认星，也能把看到的景象记进本地观测簿。
 
-An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the Sun, Moon and five planets in your local sky, plan a night and keep a private observing journal. The interface and notes are in Simplified Chinese.
+An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore your local sky, filter targets by direction and brightness, check the lunar calendar and keep a private observing journal. The interface and notes are in Simplified Chinese.
 
 [下载源码 ZIP](https://github.com/AnyLemon/guanxing/archive/refs/heads/main.zip) · [查看构建与离线包](https://github.com/AnyLemon/guanxing/actions/workflows/check.yml) · [版本记录](CHANGELOG.md) · [反馈问题](https://github.com/AnyLemon/guanxing/issues)
 
@@ -26,6 +26,12 @@ An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the 
 | 户外使用 | 在当地星空按 `F` 切换实地模式，按 `R` 切换红光 |
 | 认星与测量 | 按 `P` 练习认星，按 `M` 测量两个目标间的角距 |
 | 保存与分享 | 按 `S` 导出星图或复制口令。换设备前在「观测簿」备份收藏和笔记 |
+
+## 从旧版升级到 v1.0.0
+
+1. 在旧版的「观测簿 → 备份与恢复」下载 JSON。默认省略观测坐标，笔记仍是明文。没有观测簿的早期版本，请先保留原文件和原来的浏览器数据。
+2. 打开新版，先检查收藏和记录。浏览器可能将不同文件路径或不同网站的数据分开保存。若缺少数据，在新版选择刚才的备份，核对新增数量后再合并。
+3. 同编号的记录保留本机版本。重新核对观测地和时区，打开一条旧记录确认时间与目标。备份只含收藏和观测记录，不包含浏览器记住的默认地点。
 
 ## 今晚能找到哪颗星
 
@@ -61,6 +67,8 @@ An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the 
 
 在「图层」调低恒星视星等上限可减少暗星和相应连线，选中的恒星仍会保留。打开「夜间红光」可调整页面亮度，不改变设备亮度。浏览器菜单和系统弹窗可能保持原色。桌面上按 `F` 进出实地模式，按 `R` 切换红光。
 
+手机上可以直接点实地模式底部的「选星」或「月相」。关闭面板后仍留在实地模式。若已打开红光，这两个面板也会使用红光显示。
+
 ## 把一晚的目标排在一起
 
 在「今夜观测」中点「多目标对比」。当前目标、收藏里的代表星和这一晚的待观测目标会自动加入，使用同一个观测地。还可以输入星名或 HIP 编号临时添加。点时间条中的绿色部分，可以打开这段时间的高度曲线并定位最高点。点「记为计划」核对时间，再存入观测簿。
@@ -81,7 +89,7 @@ An offline atlas of the Three Enclosures and the 28 Lunar Mansions. Explore the 
 
 **换设备、移动文件或清理浏览器数据之前**，在「观测簿」点「备份与恢复」下载 JSON。备份包含收藏、记录和明文笔记，默认省略坐标。请检查笔记后再分享。恢复时先选择文件并核对新增数量，确认后合并。同一编号的记录以本机为准。即使备份里有坐标，也需要主动勾选才会恢复。
 
-如果浏览器提示更改只能临时保留，请在关闭页面前下载备份。观星不会把这些数据上传到服务器。
+如果浏览器提示更改只能临时保留，请在关闭页面前下载备份。编辑期间刷新或离开页面时，支持的浏览器可提示有未保存的修改。请先保存再退出，特别是在手机上切换应用前。观星不会把这些数据上传到服务器。
 
 ## 第一次看图
 

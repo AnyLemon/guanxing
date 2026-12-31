@@ -40,19 +40,33 @@ module.exports = async function checkField(browser) {
   }
   await page.tap('#field-red');
   const maximum = await redOnly();
+  for (const [action,id] of [['open-lunar','lunar-calendar'],['open-picks','picks']]) {
+    await page.tap('[data-action="'+action+'"]');
+    assert(await page.isVisible('#'+id));
+    await redOnly();
+    await page.keyboard.press('Escape');
+    assert(await page.isVisible('#field-dock'));
+  }
   await page.tap('#field-plan');
   await redOnly();
   await page.keyboard.press('Escape');
   await page.tap('[data-action="write-entry"]');
   await redOnly();
   await page.keyboard.press('Escape');
-  for (const [width,height] of [[320,568],[568,320],[844,390],[375,812]]) {
+  for (const [width,height] of [[320,568],[480,320],[539,370],[568,320],[844,390],[375,812]]) {
     await page.setViewportSize({width,height});
     await page.tap('#layers');
     const bounds = await page.locator('#options').boundingBox();
     assert.ok(bounds.y >= 0 && bounds.y+ bounds.height <= height, '图层控件应完整显示');
     assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight &&
       document.documentElement.scrollWidth<=innerWidth),'实地模式不应需要滚动');
+    const toolbar = await page.locator('.toolbar').boundingBox();
+    const chart = await page.locator('.map').boundingBox();
+    assert(toolbar.x >= chart.x && toolbar.x+toolbar.width <= chart.x+chart.width,
+      '横屏时星图工具应留在星图区域内');
+    assert(await page.locator('.field-actions button').evaluateAll(items=>items.every(button=>
+      button.scrollWidth<=button.clientWidth && button.getBoundingClientRect().right<=innerWidth)),
+      '实地模式工具栏应完整显示');
     await page.keyboard.press('Escape');
   }
   await page.tap('#layers');

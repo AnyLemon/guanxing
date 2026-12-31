@@ -49,9 +49,12 @@
 | 触摸、禁用存储、实地模式 | `touch`、`field` |
 | 日月五星、整晚计划、七夜对比、月相日历和今夜选星 | `bodies`、`schedule`、`week`、`lunar`、`picks` |
 | 认星、分享、测量和观测记录 | `practice`、`share`、`ruler`、`journal` |
+| 旧版数据、备份和编辑保护 | `upgrade` |
 | 模拟静态网站子目录部署 | `pages` |
 
 [测试入口](tests/offline.cjs)负责选择分组。[共用的离线环境](tests/browser/support.cjs)为每个场景创建独立浏览器上下文，检查未捕获的页面错误、意外网络请求和单文件版的外部依赖。向页面添加资源时请核对[网站打包](tools/site.mjs)、[单文件打包](tools/standalone.mjs)和[发布目录检查](tests/browser/pages.cjs)。
+
+[升级测试](tests/browser/upgrade.cjs)用 v0.5.0 的原始代码从模拟记录导出了[历史样本](tests/fixtures/backup-v0.5.json)。修改备份格式时请保留该样本，单独增加新版本的测试数据。
 
 提交代码或素材前，请确认有权按[对应许可](NOTICE.md)分享。新增外部数据、图片或文字请提供来源、作者和许可链接。
 

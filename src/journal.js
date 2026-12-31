@@ -133,8 +133,25 @@ function connectJournal({ $, catalog, clock, localSky, collection, notify, updat
     editor.scrollTop = 0;
   }
   $('new-entry').onclick = $('write-entry').onclick = () => edit();
+  function changed() {
+    return editor.open && JSON.stringify(readForm()) !== initial;
+  }
+  function warnOnLeave(event) {
+    if (!changed()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  }
+  // Only register the browser warning for a dirty form. Never put an
+  // unfinished observing note or its location in persistent storage.
+  function updateWarning() {
+    if (changed()) window.addEventListener('beforeunload',warnOnLeave);
+    else window.removeEventListener('beforeunload',warnOnLeave);
+  }
+  editor.addEventListener('input',updateWarning);
+  editor.addEventListener('change',updateWarning);
+  editor.addEventListener('close',updateWarning);
   editor.addEventListener('cancel', event => {
-    if (JSON.stringify(readForm()) !== initial && !confirm('放弃这次未保存的修改？')) event.preventDefault();
+    if (changed() && !confirm('放弃这次未保存的修改？')) event.preventDefault();
   });
   function stale() {
     if (JSON.stringify(entries.get(draft.id) || null) === JSON.stringify(editing)) return false;

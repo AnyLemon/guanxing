@@ -71,8 +71,9 @@ body.in-field {
 .field-setup select { min-height: 40px; padding-inline: 6px; color: var(--paper); background: #0f2031; border: 1px solid var(--rule); border-radius: 5px }
 #field-now { font-size: 14px; color: var(--gold); min-width: 58px }
 #field-now[aria-pressed=true] { color: #99dbbb }
-.field-actions button { flex: 1; border-radius: 5px; color: var(--gold); font-size: 14px; background: #c8ad7c0e; border: 1px solid #c8ad7c42 }
-@media (max-aspect-ratio: 1/1), (max-width: 539px) {
+.field-actions button { flex: 1; white-space: nowrap; border-radius: 5px; color: var(--gold); font-size: 14px; background: #c8ad7c0e; border: 1px solid #c8ad7c42 }
+#field-plan { flex-grow: 1.55 }
+@media (max-aspect-ratio: 1/1), (max-width: 479px) {
   .in-field main {
     grid-template-columns: 100%; grid-template-rows: minmax(220px,1fr) auto;
     height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -94,10 +95,9 @@ body.in-field {
   .field-actions, .field-setup { gap: 2px }
   .field-setup select { padding: 0 4px }
   .field-setup label, .field-actions button { font-size: 13px }
-  .field-actions button i { display: none }
   #field-red { padding-inline: 5px }
 }
-@media (max-height: 510px) and (min-width: 540px) {
+@media (max-height: 510px) and (min-width: 480px) and (orientation: landscape) {
   .in-field main { min-height: 288px; grid-template-columns: minmax(0,1fr) clamp(242px, 33vw, 328px) }
   .in-field .map { padding: 1px 0 5px }
   .field-setup, .field-readings { margin-block: 8px }
@@ -105,7 +105,7 @@ body.in-field {
   .field-setup { padding: 3px 0 }
   .in-field .toolbar { padding-block: 1px }
 }
-@media (min-width: 540px) and (max-width: 660px) and (orientation: landscape) {
+@media (min-width: 480px) and (max-width: 660px) and (orientation: landscape) {
   .in-field main { grid-template-columns: minmax(0,1fr) 244px; gap: 5px; padding: 0 6px 0 0 }
   .in-field .toolbar { padding-inline: 4px; gap: 1px }
   .in-field .toolbar b { margin-inline: 1px }
@@ -114,4 +114,9 @@ body.in-field {
   #field-dock .field-setup button { min-width: 35px }
   #field-dock #field-now { min-width: 51px }
   .field-setup label { gap: 4px }
+}
+@media (min-width: 480px) and (max-width: 539px) and (orientation: landscape) {
+  .in-field .toolbar b, .in-field #layers i, .in-field #reset span, .in-field #share-open span { display: none }
+  .in-field .toolbar button { min-width: 34px }
+  .in-field #zoom { width: 35px }
 }

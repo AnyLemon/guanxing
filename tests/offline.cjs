@@ -18,6 +18,7 @@ const suites = {
   share: require('./browser/share.cjs').checkSharing,
   ruler: require('./browser/ruler.cjs'),
   journal: require('./browser/journal.cjs'),
+  upgrade: require('./browser/upgrade.cjs'),
   pages: require('./browser/pages.cjs')
 };
 

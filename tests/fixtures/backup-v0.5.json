@@ -1,0 +1,32 @@
+{
+  "format": "guanxing-backup",
+  "version": 1,
+  "favorites": [
+    "角",
+    "北斗"
+  ],
+  "observations": [
+    {
+      "id": "historical-example-1",
+      "target": "hip:11767",
+      "ms": 1709217000000,
+      "offset": 480,
+      "result": "seen",
+      "gear": "肉眼",
+      "note": "闰日找到北极星",
+      "location": {
+        "lat": 39.9,
+        "lon": 116.4
+      }
+    },
+    {
+      "id": "historical-example-2",
+      "target": "hip:32349",
+      "ms": 1798741680000,
+      "offset": 345,
+      "result": "planned",
+      "gear": "双筒望远镜",
+      "note": "跨年计划"
+    }
+  ]
+}
