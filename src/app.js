@@ -12,6 +12,7 @@ function downloadBlob(file, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 const icons = {
+  filter: '<path d="M3 6h18M6 12h12M9 18h6"/>',
   share: '<path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/>',
   compass: '<circle cx="12" cy="12" r="9.4"/><path d="m16.5 7.5-3 6-6 3 3-6zM10.5 10.5l3 3"/>',
   journal: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5M11 12h4"/>',
@@ -228,6 +229,10 @@ const journalUI = connectJournal({
     selected.kind === 'area' ? catalog.byId.get(selected.start).main : currentStar
 });
 const planner = createPlanner(Astronomy, skyClock);
+connectPicks({
+  $, clock:skyClock, picks:createSkyPicks(catalog,skyClock,favorites),
+  getState:localSky.snapshot, jump:localSky.replay
+});
 connectLunarCalendar({
   $, clock:skyClock, planner, months:createLunarMonths(Astronomy,skyClock,planner),
   moon:catalog.targets.get('body:Moon'), getState:localSky.snapshot, jump:localSky.replay
@@ -445,6 +450,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && field.active) return field.close();
   if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
   if (!e.repeat && e.key.toLowerCase() === 'm') return $('measure-enable').click();
+  if (!e.repeat && e.key.toLowerCase() === 'n' && localSky.active) {
+    toggleLayers(false);
+    return $('open-picks').click();
+  }
   if (!e.repeat && e.key.toLowerCase() === 'l' && localSky.active) {
     toggleLayers(false);
     return $('open-lunar').click();

@@ -14,6 +14,7 @@ module.exports = async function checkPages(browser) {
     'src/collection.js', 'src/journal.js', 'src/journal.css',
     'src/plan.css', 'src/schedule.js', 'src/week.js',
     'src/lunar.css', 'src/lunar.js',
+    'src/picks.css', 'src/picks.js',
     'src/field.js', 'src/field.css',
     'src/practice.js', 'src/practice.css',
     'src/share.js', 'src/share.css', 'src/ruler.js',

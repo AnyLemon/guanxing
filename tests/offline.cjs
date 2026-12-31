@@ -13,6 +13,7 @@ const suites = {
   schedule: require('./browser/schedule.cjs'),
   week: require('./browser/week.cjs'),
   lunar: require('./browser/lunar.cjs'),
+  picks: require('./browser/picks.cjs'),
   practice: require('./browser/practice.cjs'),
   share: require('./browser/share.cjs').checkSharing,
   ruler: require('./browser/ruler.cjs'),

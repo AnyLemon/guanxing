@@ -1,0 +1,70 @@
+#open-picks { font: 14px var(--serif); gap: 4px; color: var(--gold) }
+#picks { width: min(96vw,680px); max-height: 94dvh; padding: 16px 24px 19px; font-size: 14px }
+#picks .dialog-head { margin-bottom: 12px }
+#pick-reset, #pick-evening {
+  border: 1px solid var(--rule); padding: 0 10px; color: var(--gold); border-radius: 4px;
+  font-size: 13px; white-space: nowrap;
+}
+#pick-reset { margin-left: auto; margin-right: 10px }
+.pick-when, .pick-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; align-items: end }
+.pick-when { grid-template-columns: 1fr 1.4fr 1.12fr auto }
+#picks label { font-size: 12px; color: #b5cbe2; min-width: 0 }
+#picks input, #picks select {
+  display: block; margin-top: 4px; padding: 5px 8px; border: 1px solid #738fac66;
+  border-radius: 4px; color: var(--paper); background: #0a192a;
+  font-size: 14px; width: 100%; min-width: 0; height: 38px; color-scheme: dark;
+}
+#pick-evening { height: 38px }
+#pick-light, .pick-note { font-size: 12px; line-height: 1.6; margin: 7px 0; color: #afc4db }
+#pick-light { color: var(--gold) }
+#pick-directions { display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); gap: 4px; margin: 12px 0 }
+#pick-directions button {
+  min-width: 0; min-height: 38px; color: #c7dbef; font-size: 14px; background: #95bcdf0a;
+  border: 1px solid #93a9bf33; border-radius: 4px;
+}
+#pick-directions button:hover { background: #95bcdf1c }
+#pick-directions button[aria-pressed=true] { background: #e9bb711c; border-color: #e2be7f99; color: var(--gold) }
+.pick-summary { display: flex; justify-content: space-between; align-items: center; color: #b6c9df; font-size: 12px; margin: 14px 0 5px }
+#pick-count { font-weight: normal; color: #85dfc9; font-size: 14px }
+#pick-list {
+  border-block: 1px solid var(--rule); max-height: clamp(182px,36dvh,305px); overflow-y: auto;
+  scrollbar-color: #856844 #0a192a; padding: 0; margin: 0; list-style: none;
+}
+#pick-list button {
+  display: grid; grid-template-columns: 1.7fr repeat(3,1fr); padding: 8px; gap: 5px;
+  width: 100%; text-align: right; font-size: 15px; color: #e4ebf2; font-variant-numeric: tabular-nums;
+  outline-offset: -3px;
+}
+#pick-list li + li { border-top: 1px solid #9ab2ce24 }
+#pick-list button:hover { background: #98c2e813 }
+#pick-list button[aria-current=true] { background: #7cc9aa19; box-shadow: inset 2px 0 #9be4ca }
+#pick-list button > span:first-child { text-align: left; font: 18px var(--serif); color: var(--gold) }
+#pick-list small { color: #a9c1db; font: 12px/1.4 sans-serif; display: block; margin-top: 3px }
+#pick-empty { text-align: center; border-block: 1px solid var(--rule); padding: 25px 0; color: #f2d59e }
+#picks .pick-note { margin-bottom: 0 }
+@media (max-width: 580px) {
+  #picks { padding: 12px 14px 16px }
+  #picks .dialog-head { margin-bottom: 7px }
+  #picks h2 { font-size: 22px }
+  .pick-when, .pick-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 9px }
+  .pick-when { grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) }
+  #picks input, #picks select { padding: 3px 5px; font-size: 16px }
+  #pick-directions { margin: 7px 0; gap: 3px; grid-template-columns: repeat(5,minmax(0,1fr)) }
+  #pick-directions button:first-child { grid-row: span 2 }
+  #pick-directions button { min-height: 34px }
+  #pick-list button { font-size: 14px; gap: 3px; padding-inline: 5px }
+  #pick-list button > span:first-child { font-size: 15px }
+  .pick-summary { margin-top: 9px }
+  #pick-list { max-height: clamp(180px,94dvh - 535px,340px) }
+}
+@media (max-height: 680px) {
+  #pick-list { max-height: none; overflow-y: visible }
+  #picks .dialog-head { position: sticky; top: -16px; padding: 7px 0; z-index: 1; background: #0c1d31 }
+  #pick-list button { scroll-margin-block-start: 62px }
+}
+@media (max-width: 365px) {
+  #open-picks i { display: none }
+  #picks { padding-inline: 10px }
+  #picks #pick-date { font-size: 14px }
+  #pick-list button { grid-template-columns: 1.2fr repeat(3,1fr) }
+}
