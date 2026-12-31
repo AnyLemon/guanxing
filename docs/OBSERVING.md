@@ -52,6 +52,12 @@
 
 月相图以右亮表示盈、左亮表示亏，展示比例，不模拟所在地的倾斜角。照亮比例取自 [Illumination](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#Illumination)，月相名称以日月黄经差近似分段，不用于确定朔望的精确时刻。
 
+## 月相日历
+
+月相日历采用公历，周一为一周的开始。日期格按打开面板时的当地钟点显示月面。朔、上弦、望和下弦的事件时刻由 Astronomy Engine 的 [SearchMoonQuarter](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#SearchMoonQuarter) 和 [NextMoonQuarter](https://github.com/cosinekitty/astronomy/tree/61dc07020aaa6885d2c7f688a4d82beaf6edb9ef/source/js#NextMoonQuarter) 单独计算。先舍入到最近的整分钟，再按观测地的固定时区归入日期。一个月中可能出现两次同名事件，两次都会列出。
+
+月相和月面照亮比例按地心计算，月心高度按观测地计算。点事件可在星图回看当地时刻。示例可对照[美国海军天文台 2024 年月相表](https://aa.usno.navy.mil/api/moon/phases/year?year=2024)。[测试](../tests/lunar.test.cjs)核对了其中四月的四次事件，允许一分钟差异。应用不会请求该接口。
+
 ## 七夜对比
 
 从选中的一晚起，连续计算同一观测地、同一目标的七晚。左右箭头把起点移动一晚。接近 2100 年末时，只列仍可完整计算的夜晚。跨午夜的时刻标为「次日」，星期按所选时区的起始日期显示。

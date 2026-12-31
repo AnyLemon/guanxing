@@ -71,6 +71,7 @@ function createLocalSky({ $, chart, clock, field, notify, showEntry, openLibrary
     const { date, time } = clock.civil(ms, site.offset);
     const sun = chart.setHorizon(ms, site);
     solarAltitude = sun.alt;
+    drawLunarDisc($('sky-moon'),chart.moon);
     $('place').textContent = site.name;
     $('zone').textContent = clock.zone(site.offset);
     $('sky-date').textContent = date.replaceAll('-', ' / ');

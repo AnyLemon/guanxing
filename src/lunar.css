@@ -1,0 +1,77 @@
+.daylight { display: flex; gap: 5px; align-items: center; justify-content: space-between }
+.daylight #sky-light { margin: 0; font-size: 12px; line-height: 1.6 }
+#open-lunar { color: var(--gold); gap: 4px; font-size: 13px; white-space: nowrap; flex: none }
+#observing #open-lunar svg { width: 20px }
+#lunar-calendar { width: min(95vw,630px); max-height: 95dvh; padding: 18px 24px 20px }
+#lunar-calendar .dialog-head { margin-bottom: 6px; gap: 12px }
+#lunar-site { margin-right: auto; color: #b8cfe3; font-size: 13px }
+.month-nav, .lunar-preview, .lunar-actions, #month-events { display: flex; align-items: center; gap: 9px }
+.month-nav { margin: 5px 0 10px; color: var(--gold) }
+.month-nav select {
+  min-height: 36px; font-size: 16px; color: var(--paper); background: #102438;
+  padding: 4px 8px; border: 1px solid var(--rule); border-radius: 4px;
+}
+#month-reset { font-size: 13px; padding-inline: 5px }
+#month-prev { margin-right: auto }
+#month-next { margin-left: auto }
+.month-week, #month-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px }
+.month-week { padding: 3px 0 9px; color: #adc1d6; font-size: 13px; text-align: center }
+#month-days button {
+  min-width: 0; position: relative; border-radius: 5px; border: 1px solid #a0c1d214;
+  background: #7394b30a; font: 14px Georgia, serif; color: #d3dfeb; height: clamp(48px,7vh,68px);
+}
+#month-days button span { position: absolute; left: 5px; top: 3px }
+#month-days button small { position: absolute; bottom: 3px; right: 4px; color: var(--gold); font: 12px var(--serif) }
+#month-days button.original-day span { color: #9ee7cf; text-decoration: underline; text-underline-offset: 3px }
+#month-days svg { width: 30px; height: 30px }
+#month-days button:hover, #month-events button:hover { background: #9dcffa10 }
+#month-days button[aria-pressed=true], #month-events button[aria-pressed=true] {
+  border-color: var(--gold); background: #efc37d1c; color: var(--gold);
+}
+#month-hint { font-size: 12px; line-height: 1.55; color: #a6bfd7; margin: 9px 0 }
+#month-events { gap: 5px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr) }
+#month-events button {
+  min-width: 0; min-height: 50px; flex-direction: column; padding: 5px 0; gap: 4px;
+  border: 1px solid var(--rule); border-radius: 4px; font-size: 12px; color: #c7d9ec;
+}
+#month-events strong { font-weight: normal; color: var(--gold) }
+#month-events button > span { display: flex; gap: 4px }
+.lunar-preview { margin: 14px 0; color: var(--paper); font-size: 15px }
+.lunar-preview svg { width: 44px; flex: none }
+#choice-info { display: block; margin-top: 4px; font-size: 13px; color: #b3cce2 }
+#month-jump { flex: 1; font-size: 14px }
+#month-keep { padding: 0 12px; border: 1px solid var(--rule); border-radius: 4px; color: var(--gold); font-size: 14px; min-height: 42px }
+@media (max-width: 560px), (max-height: 690px) {
+  #lunar-calendar { padding: 10px 12px 14px }
+  #lunar-calendar .dialog-head { gap: 6px }
+  #lunar-calendar h2 { font-size: 20px; letter-spacing: .04em }
+  #lunar-site { font-size: 12px }
+  .month-nav { gap: 4px; margin: 2px 0 6px }
+  .month-nav select { padding-inline: 3px }
+  #month-days button { flex-direction: column; height: 53px; font-size: 12px; gap: 2px }
+  #month-days button span, #month-days button small { position: static }
+  #month-days svg { width: 21px; height: 21px }
+  #month-days button:has(small) { border-color: #eac36d59 }
+  #month-days button[aria-pressed=true] { border-color: var(--gold) }
+  #month-days button:has(small) svg { width: 17px; height: 17px }
+  .lunar-preview { font-size: 13px; margin: 10px 0 }
+  .lunar-preview svg { width: 35px }
+  #choice-info { font-size: 12px }
+  #month-keep { padding-inline: 7px }
+}
+@media (max-width: 475px) {
+  #month-events button > span { flex-direction: column; gap: 2px }
+  .month-nav select { min-width: 0; max-width: 30% }
+  #month-prev, #month-next { min-width: 30px }
+  #month-days svg { flex-shrink: 0 }
+}
+@media (max-width: 375px) {
+  .month-nav { gap: 2px }
+  .month-nav select { appearance: none; padding-inline: 0; text-align: center }
+  #month-year { width: 75px }
+  #month-number { width: 56px }
+  #month-reset { padding: 0; font-size: 12px }
+  #lunar-calendar h2 { font-size: 18px }
+  #month-days button { height: 49px; gap: 1px }
+  #month-jump { letter-spacing: 0; font-size: 13px }
+}

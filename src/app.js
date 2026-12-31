@@ -228,6 +228,10 @@ const journalUI = connectJournal({
     selected.kind === 'area' ? catalog.byId.get(selected.start).main : currentStar
 });
 const planner = createPlanner(Astronomy, skyClock);
+connectLunarCalendar({
+  $, clock:skyClock, planner, months:createLunarMonths(Astronomy,skyClock,planner),
+  moon:catalog.targets.get('body:Moon'), getState:localSky.snapshot, jump:localSky.replay
+});
 connectPlan({
   $, clock: skyClock, planner, downloadBlob, getState: localSky.snapshot, jump: localSky.replay,
   schedule: createSchedule(catalog, collection, skyClock, planner), savePlan: journalUI.plan
@@ -441,6 +445,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && field.active) return field.close();
   if (!e.repeat && e.key.toLowerCase() === 'r') return $('red-mode').click();
   if (!e.repeat && e.key.toLowerCase() === 'm') return $('measure-enable').click();
+  if (!e.repeat && e.key.toLowerCase() === 'l' && localSky.active) {
+    toggleLayers(false);
+    return $('open-lunar').click();
+  }
   if (!e.repeat && e.key.toLowerCase() === 's') {
     toggleLayers(false);
     return sharing.open();

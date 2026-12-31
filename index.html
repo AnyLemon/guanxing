@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="src/field.css">
   <link rel="stylesheet" href="src/practice.css">
   <link rel="stylesheet" href="src/share.css">
+  <link rel="stylesheet" href="src/lunar.css">
 </head>
 <body>
   <svg class="filters" aria-hidden="true" focusable="false" width="0" height="0">
@@ -130,7 +131,10 @@
         </div>
         <button id="later" aria-label="后一小时" title="后一小时"><i data-icon="right"></i></button>
       </div>
-      <p id="sky-light"></p>
+      <div class="daylight">
+        <p id="sky-light"></p>
+        <button id="open-lunar" title="月相日历 (L)" aria-haspopup="dialog"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#31445b" stroke="#aec4db"/><path id="sky-moon" fill="#f9dfac"/></svg>月相日历</button>
+      </div>
       <div class="rule"><span></span></div>
       <div class="target-line"><span>观测目标</span><button id="write-entry"><i data-icon="journal"></i>记一笔</button><button id="find-star"><i data-icon="search"></i>换一颗</button></div>
       <div id="reading" aria-live="polite">
@@ -178,6 +182,31 @@
       </div>
     </section>
   </main>
+  <dialog id="lunar-calendar" aria-labelledby="lunar-title">
+    <div class="dialog-head">
+      <h2 id="lunar-title">月相日历</h2><span id="lunar-site"></span>
+      <button data-close aria-label="关闭"><i data-icon="close"></i></button>
+    </div>
+    <div class="month-nav">
+      <button id="month-prev" aria-label="上个月"><i data-icon="left"></i></button>
+      <select id="month-year" aria-label="年份"></select>
+      <select id="month-number" aria-label="月份"></select>
+      <button id="month-reset" title="回到打开日历时的星图日期">原日期</button>
+      <button id="month-next" aria-label="下个月"><i data-icon="right"></i></button>
+    </div>
+    <div class="month-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div id="month-days" role="group" aria-label="选择日期" aria-describedby="month-hint"></div>
+    <p id="month-hint"></p>
+    <div id="month-events" role="group" aria-label="本月主要月相与当地时刻"></div>
+    <div class="lunar-preview" aria-live="polite">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#31445b" stroke="#aec4db"/><path id="choice-disc" fill="#f9dfac"/></svg>
+      <div><strong id="choice-time"></strong><span id="choice-info"></span></div>
+    </div>
+    <div class="lunar-actions">
+      <button id="month-keep">保留原目标</button>
+      <button id="month-jump" class="gold-button">在星图查看月亮</button>
+    </div>
+  </dialog>
   <dialog id="share" aria-labelledby="share-title">
     <div class="dialog-head"><h2 id="share-title">分享星图</h2><button data-close aria-label="关闭"><i data-icon="close"></i></button></div>
     <div class="share-layout">
@@ -428,6 +457,8 @@
       <h3>实地模式和红光</h3>
       <p>在当地星空点「实地模式」或按 F。选择面向的方位，让图中相应的地平线转到下沿。选「目标」跟随目标方位，一倍时拖动可改为手动。方位需要自行确认，程序不读取设备罗盘。按 Esc 退出实地模式。</p>
       <p>点「图层」或按 R 可切换红光，亮度只影响本页。调低恒星视星等上限可以减少星点，数值越小显示的星越亮，选中的恒星仍会保留。浏览器菜单和系统弹窗可能保持原来的颜色。</p>
+      <h3>按月查看月相</h3>
+      <p>在「当地星空」点「月相日历」或按 L。日期格沿用打开日历时的当地钟点，点下方的朔、望、上弦或下弦可定位到事件时刻。选择「在星图查看月亮」或保留原目标再应用，直接关闭不会改动星图。方向键可移动日期，翻页键可切换月份。</p>
       <h3>安排一晚的观测</h3>
       <p>在当地星空点「今夜观测」，再点「多目标对比」。每行绿色时间条代表满足筛选条件的分钟。点选一段可查看最高点，点「记为计划」将这个时刻存入观测簿。对比时可下载日历，文件只含目标和时段等观测信息，不含地点或笔记。</p>
       <p>想知道哪一晚能看得久，可点「七夜对比」。金色标出符合条件的总时长最长的夜晚。点一行查看当晚曲线，左右箭头可逐晚移动起始日期。</p>
@@ -461,7 +492,7 @@
         <p>星名与编号　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-chinese-star-regions-asterisms-and-star-names.html" target="_blank" rel="noopener noreferrer">《中国星区、星官及星名英译表》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/glossary-of-bright-stars.html" target="_blank" rel="noopener noreferrer">《亮星中英对照表》</a>，以及<a href="https://lhttjdr.github.io/calendar/docs/appendix/checks/6" target="_blank" rel="noopener noreferrer">《农历的天文计算》附录“恒星与二十八宿”</a>、<a href="https://cialloshushu.com/hant/hunyi/xingbiao.html" target="_blank" rel="noopener noreferrer">中西星名与 HIP 对照表</a>。</p>
         <p>星空故事与观测　香港太空馆<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/constellations-and-myths/chinese-starlore.html" target="_blank" rel="noopener noreferrer">《中国星空神话》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/observation-skills.html" target="_blank" rel="noopener noreferrer">《看星基本法》</a>、<a href="https://hk.space.museum/sc/web/spm/resources/teachers-corner/starry-sky-of-the-four-seasons.html" target="_blank" rel="noopener noreferrer">《四季星空》</a>、<a href="https://hk.space.museum/tc/web/spm/resources/curators-blog/2022/02/m44-the-beehive-cluster.html" target="_blank" rel="noopener noreferrer">《M44 蜂巢星团》</a>，新华社<a href="https://cul.china.com.cn/2021-10/12/content_41696292.htm" target="_blank" rel="noopener noreferrer">《“飞马当空，银河斜挂”，秋季星空长啥样？》</a>。</p>
       </details>
-      <p>观星 v0.12.1。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
+      <p>观星 v0.13.0。原创代码、配套说明、图鉴导览文案及插画中可授权的部分采用 MIT 许可。四象、三垣与山水插画由 OpenAI 图像工具生成。© 2026 Guanxing contributors。</p>
       <a class="license" href="LICENSE" target="_blank" rel="noopener">阅读 MIT 许可全文</a>
     </section>
   </dialog>
@@ -477,6 +508,7 @@
   <script src="src/schedule.js"></script>
   <script src="src/week.js"></script>
   <script src="src/plan.js"></script>
+  <script src="src/lunar.js"></script>
   <script src="src/field.js"></script>
   <script src="src/practice.js"></script>
   <script src="src/share.js"></script>

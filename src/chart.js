@@ -749,5 +749,6 @@ function createChart(canvas, catalog, onSelect, clock, ruler) {
     reset();
     if (!local) frameSelection();
   }
-  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect, snapshot, redraw };
+  return { select, reset, setHorizon, brightStars, face, limitMagnitude, inspect, snapshot, redraw,
+    moon:catalog.targets.get('body:Moon') };
 }

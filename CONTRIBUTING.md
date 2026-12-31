@@ -13,6 +13,7 @@
 | 夜间高度曲线、月相与时段筛选 | [src/plan.js](src/plan.js)、[样式](src/plan.css)、[计算测试](tests/observer.test.cjs) |
 | 多目标对比、日历导出 | [src/schedule.js](src/schedule.js)、[日程测试](tests/schedule.test.cjs) |
 | 七夜对比、时长统计 | [src/week.js](src/week.js)、[浏览器测试](tests/browser/week.cjs) |
+| 月相日历、时区切换 | [src/lunar.js](src/lunar.js)、[样式](src/lunar.css)、[月相测试](tests/lunar.test.cjs)、[浏览器测试](tests/browser/lunar.cjs) |
 | 星官成员、星名别称和检索 | [src/catalog.js](src/catalog.js) |
 | 认星练习、题库与标记 | [src/practice.js](src/practice.js)、[练习样式](src/practice.css)、[题库测试](tests/practice.test.cjs)、[触屏测试](tests/browser/practice.cjs) |
 | 星图导出、跨设备口令 | [src/share.js](src/share.js)、[样式](src/share.css)、[格式测试](tests/share.test.cjs)、[浏览器测试](tests/browser/share.cjs) |
@@ -45,7 +46,7 @@
 | --- | --- |
 | 源码、静态网站和离线版的共同交互 | `entry` |
 | 触摸、禁用存储、实地模式 | `touch`、`field` |
-| 日月五星、整晚计划和七夜对比 | `bodies`、`schedule`、`week` |
+| 日月五星、整晚计划、七夜对比和月相日历 | `bodies`、`schedule`、`week`、`lunar` |
 | 认星、分享、测量和观测记录 | `practice`、`share`、`ruler`、`journal` |
 | 模拟静态网站子目录部署 | `pages` |
 

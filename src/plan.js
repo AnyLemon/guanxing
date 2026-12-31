@@ -69,6 +69,12 @@ function createPlanner(astro, clock) {
   return { noon, compute, windows, phase };
 }
 
+function drawLunarDisc(path, {fraction:f, waxing}) {
+  path.setAttribute('d', 'M20 2 A18 18 0 0 1 20 38 A' +
+    Math.abs(18*(2*f-1)) + ' 18 0 0 ' + (f >= .5 ? 1 : 0) + ' 20 2Z');
+  path.setAttribute('transform', waxing ? '' : 'translate(40,0) scale(-1,1)');
+}
+
 function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, downloadBlob }) {
   let state, plan, marks, mode, original;
   const dialog = $('plan');
@@ -130,10 +136,7 @@ function connectPlan({ $, clock, planner, schedule, getState, jump, savePlan, do
     const phase = planner.phase(point.ms);
     $('lunar').textContent = phase.name + ' · 照亮 ' + (phase.fraction*100).toFixed(0) + '%';
     // Schematic (waxing right, waning left), independent of parallactic angle.
-    const f = phase.fraction;
-    $('lunar-disc').setAttribute('d', 'M20 2 A18 18 0 0 1 20 38 A' +
-      Math.abs(18*(2*f-1)) + ' 18 0 0 ' + (f >= .5 ? 1 : 0) + ' 20 2Z');
-    $('lunar-disc').setAttribute('transform', phase.waxing ? '' : 'translate(40,0) scale(-1,1)');
+    drawLunarDisc($('lunar-disc'),phase);
   }
 
   function filter() {
